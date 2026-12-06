@@ -207,7 +207,7 @@
 <li><strong>Command Layer</strong>: CLI subcommands that orchestrate the streaming engine.</li>
 </ol>
 <h2 id="memory-management"><a class="header" href="#memory-management">Memory Management</a></h2>
-<p>By using a streaming approach, <code>open-bcif</code> maintains a constant memory overhead regardless of the input file size.</p>
+<p>Validation, splitting, and merging stream one category at a time. Their working memory is bounded by the largest category being processed (including its columns). Conversion also buffers one category because CIF rows combine values from multiple columns. Memory therefore grows with the largest category, rather than with the full file.</p>
 <h2 id="key-design-principles"><a class="header" href="#key-design-principles">Key Design Principles</a></h2>
 <ul>
 <li><strong>Hybrid Parsing</strong>: Uses a custom streaming MessagePack parser to traverse the BCIF hierarchy (<code>DataBlock</code> -&gt; <code>Category</code> -&gt; <code>Column</code>) incrementally.</li>
