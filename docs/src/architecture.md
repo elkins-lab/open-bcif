@@ -8,7 +8,7 @@
 
 ## Memory Management
 
-By using a streaming approach, `open-bcif` maintains a constant memory overhead regardless of the input file size.
+Validation, splitting, and merging stream one category at a time. Their working memory is bounded by the largest category being processed (including its columns). Conversion also buffers one category because CIF rows combine values from multiple columns. Memory therefore grows with the largest category, rather than with the full file.
 
 ## Key Design Principles
 

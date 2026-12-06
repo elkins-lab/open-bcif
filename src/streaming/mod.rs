@@ -1,4 +1,5 @@
 pub mod parser;
+pub mod writer;
 
 use crate::encoding::EncodedData;
 use serde::{Deserialize, Serialize};
