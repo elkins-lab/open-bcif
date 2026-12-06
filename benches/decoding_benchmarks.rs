@@ -9,7 +9,7 @@ fn bench_byte_array_decoding(c: &mut Criterion) {
 }
 
 fn bench_integer_packing_decoding(c: &mut Criterion) {
-    let data = vec![127u8; 1_000_000]; // 1MB of packed data
+    let data = vec![1u8; 1_000_000]; // 1MB of valid one-byte packed values
     c.bench_function("decode_integer_packing_1mb", |b| {
         b.iter(|| decoders::decode_integer_packing(black_box(&data), 1, false, 1_000_000).unwrap())
     });

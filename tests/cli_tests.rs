@@ -40,7 +40,7 @@ fn test_split_success() {
 
     // Verify files were created
     let entries: Vec<_> = fs::read_dir(out_dir).unwrap().collect();
-    assert!(entries.len() >= 1);
+    assert!(!entries.is_empty());
 
     fs::remove_file(path).unwrap();
     fs::remove_dir_all(out_dir).unwrap();

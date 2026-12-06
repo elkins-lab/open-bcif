@@ -1,4 +1,7 @@
 use crate::streaming::parser::StreamingParser;
+use crate::streaming::writer::{
+    write_block_start, write_category_start, write_column, write_file_start,
+};
 use anyhow::Context;
 use std::fs::File;
 use std::io::{BufReader, BufWriter};
@@ -16,7 +19,7 @@ pub fn split(input_path: &str, output_dir: &str) -> anyhow::Result<()> {
     std::fs::create_dir_all(output_dir).context("Failed to create output directory")?;
 
     for i in 0..block_count {
-        let block = parser.next_data_block()?;
+        let block = parser.next_data_block_header()?;
         let output_filename = format!("block_{}_{}.bcif", i, sanitize_filename(&block.header));
         let output_path = Path::new(output_dir).join(output_filename);
 
@@ -28,14 +31,15 @@ pub fn split(input_path: &str, output_dir: &str) -> anyhow::Result<()> {
         let out_file = File::create(&output_path)?;
         let mut writer = BufWriter::new(out_file);
 
-        // Construct a new single-block BCIF structure
-        let single_block_file = crate::streaming::File {
-            version: version.clone(),
-            encoder: format!("{} (split)", encoder),
-            data_blocks: vec![block],
-        };
-
-        rmp_serde::encode::write(&mut writer, &single_block_file)?;
+        write_file_start(&mut writer, &version, &format!("{} (split)", encoder), 1)?;
+        write_block_start(&mut writer, &block)?;
+        for _ in 0..block.category_count {
+            let category = parser.next_category_header()?;
+            write_category_start(&mut writer, &category)?;
+            for _ in 0..category.column_count {
+                write_column(&mut writer, &parser.next_column()?)?;
+            }
+        }
     }
 
     println!(
@@ -70,6 +74,19 @@ mod tests {
             .map(|r| r.unwrap().path())
             .collect();
         assert_eq!(paths.len(), 2);
+        for path in &paths {
+            let parsed = File::open(path).unwrap();
+            let mut parser = StreamingParser::new(BufReader::new(parsed));
+            assert_eq!(parser.parse_file_metadata().unwrap().2, 1);
+            let block = parser.next_data_block_header().unwrap();
+            for _ in 0..block.category_count {
+                let category = parser.next_category_header().unwrap();
+                for _ in 0..category.column_count {
+                    parser.next_column().unwrap();
+                }
+            }
+            parser.ensure_eof().unwrap();
+        }
 
         // Clean up
         fs::remove_file(input).unwrap();

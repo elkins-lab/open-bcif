@@ -1,6 +1,5 @@
 use crate::streaming::parser::StreamingParser;
 use indicatif::{ProgressBar, ProgressStyle};
-use rayon::prelude::*;
 use std::fs::File;
 use std::io::BufReader;
 
@@ -23,32 +22,49 @@ pub fn validate(input_path: &str) -> anyhow::Result<()> {
 
     for i in 0..block_count {
         pb.set_message(format!("Block {}", i));
-        let block = parser.next_data_block()?;
-
-        // Parallelize validation of categories within a block
-        block
-            .categories
-            .par_iter()
-            .try_for_each(|category| -> anyhow::Result<()> {
-                category
-                    .columns
-                    .par_iter()
-                    .try_for_each(|column| -> anyhow::Result<()> {
-                        use crate::encoding::Encoding;
-                        if let Some(Encoding::ByteArray { data_type }) =
-                            column.data.encoding.first()
-                        {
-                            let _ = crate::encoding::decoders::decode_byte_array(
-                                &column.data.data,
-                                *data_type,
-                            )?;
-                        }
-                        Ok(())
-                    })
-            })?;
+        let block = parser.next_data_block_header()?;
+        for _ in 0..block.category_count {
+            let category = parser.next_category_header()?;
+            for _ in 0..category.column_count {
+                let column = parser.next_column()?;
+                let values = crate::encoding::decoders::decode_encoded(
+                    &column.data.data,
+                    &column.data.encoding,
+                )?;
+                anyhow::ensure!(
+                    values.len() == category.row_count as usize,
+                    "Block '{}' category '{}' column '{}' has {} values, expected {}",
+                    block.header,
+                    category.name,
+                    column.name,
+                    values.len(),
+                    category.row_count
+                );
+                if let Some(mask) = &column.mask {
+                    let masks =
+                        crate::encoding::decoders::decode_encoded(&mask.data, &mask.encoding)?;
+                    anyhow::ensure!(
+                        masks.len() == category.row_count as usize,
+                        "Block '{}' category '{}' column '{}' mask length does not match rowCount",
+                        block.header,
+                        category.name,
+                        column.name
+                    );
+                    anyhow::ensure!(
+                        masks.iter().all(|m| matches!(m.as_str(), "0" | "1" | "2")),
+                        "Block '{}' category '{}' column '{}' contains an invalid mask value",
+                        block.header,
+                        category.name,
+                        column.name
+                    );
+                }
+            }
+        }
 
         pb.inc(1);
     }
+
+    parser.ensure_eof()?;
 
     pb.finish_with_message("Validation complete");
     println!("Validation successful.");
@@ -80,6 +96,21 @@ mod tests {
         let res = validate(path);
         assert!(res.is_ok());
 
+        fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn test_validate_rejects_trailing_bytes() {
+        let path = "test_validate_trailing.bcif";
+        create_sample_bcif(path).unwrap();
+        use std::io::Write;
+        std::fs::OpenOptions::new()
+            .append(true)
+            .open(path)
+            .unwrap()
+            .write_all(&[0])
+            .unwrap();
+        assert!(validate(path).is_err());
         fs::remove_file(path).unwrap();
     }
 }

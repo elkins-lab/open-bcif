@@ -5,7 +5,7 @@ use serde_bytes::ByteBuf;
 
 /// Represents a BinaryCIF encoded data column.
 ///
-/// Encoded data consists of a byte buffer `data` and an array of `encoding` steps 
+/// Encoded data consists of a byte buffer `data` and an array of `encoding` steps
 /// that describe how to decode the buffer back into its original types (e.g. Strings, Floats).
 #[derive(Debug, Serialize, Deserialize)]
 pub struct EncodedData {
@@ -55,7 +55,7 @@ pub enum Encoding {
         #[serde(rename = "srcType")]
         src_type: i32,
     },
-    /// Reconstructs an array by repeating a value `srcSize` times. 
+    /// Reconstructs an array by repeating a value `srcSize` times.
     /// Often follows other encodings to reconstruct long runs of identical values.
     #[serde(rename = "RunLength")]
     RunLength {

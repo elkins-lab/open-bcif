@@ -1,10 +1,13 @@
 use crate::streaming::{Category, Column, DataBlock};
 use anyhow::Context;
 use rmp::decode;
+use std::collections::VecDeque;
 use std::io::Read;
 
 pub struct StreamingParser<R: Read> {
     reader: R,
+    // Some valid producers place category fields after `columns`; buffer at most one category.
+    pending_columns: VecDeque<Column>,
 }
 
 pub struct DataBlockHeader {
@@ -20,40 +23,58 @@ pub struct CategoryHeader {
 
 impl<R: Read> StreamingParser<R> {
     pub fn new(reader: R) -> Self {
-        Self { reader }
+        Self {
+            reader,
+            pending_columns: VecDeque::new(),
+        }
     }
 
     pub fn parse_file_metadata(&mut self) -> anyhow::Result<(String, String, u32)> {
-        let _root_map_len =
+        let root_map_len =
             decode::read_map_len(&mut self.reader).context("Failed to read root map")?;
 
-        let mut version = String::new();
-        let mut encoder = String::new();
-        let mut block_count = 0;
+        let mut version = None;
+        let mut encoder = None;
+        let mut block_count = None;
 
-        for _ in 0..3 {
+        for i in 0..root_map_len {
             let key = self.read_string()?;
             match key.as_str() {
-                "version" => version = self.read_string()?,
-                "encoder" => encoder = self.read_string()?,
-                "dataBlocks" => block_count = decode::read_array_len(&mut self.reader)?,
+                "version" => version = Some(self.read_string()?),
+                "encoder" => encoder = Some(self.read_string()?),
+                "dataBlocks" => {
+                    anyhow::ensure!(
+                        i + 1 == root_map_len,
+                        "Streaming requires 'dataBlocks' to be the final root field"
+                    );
+                    block_count = Some(decode::read_array_len(&mut self.reader)?);
+                }
                 _ => self.skip_value()?,
             }
         }
 
-        Ok((version, encoder, block_count))
+        Ok((
+            version.context("Missing required root field 'version'")?,
+            encoder.context("Missing required root field 'encoder'")?,
+            block_count.context("Missing required root field 'dataBlocks'")?,
+        ))
     }
 
     /// Yields just the header of the next DataBlock and prepares for category iteration.
     pub fn next_data_block_header(&mut self) -> anyhow::Result<DataBlockHeader> {
-        let _block_map_len = decode::read_map_len(&mut self.reader)?;
-        let mut header = String::new();
+        let map_len = decode::read_map_len(&mut self.reader)?;
+        let mut header = None;
 
-        for _ in 0..2 {
+        for i in 0..map_len {
             let key = self.read_string()?;
             match key.as_str() {
-                "header" => header = self.read_string()?,
+                "header" => header = Some(self.read_string()?),
                 "categories" => {
+                    anyhow::ensure!(
+                        i + 1 == map_len,
+                        "Streaming requires 'categories' to be the final DataBlock field"
+                    );
+                    let header = header.context("DataBlock header missing")?;
                     let category_count = decode::read_array_len(&mut self.reader)?;
                     return Ok(DataBlockHeader {
                         header,
@@ -70,35 +91,42 @@ impl<R: Read> StreamingParser<R> {
         let cat_map_len = decode::read_map_len(&mut self.reader)?;
         let mut name = None;
         let mut row_count = None;
+        let mut columns = None;
 
-        for i in 0..cat_map_len {
+        for _ in 0..cat_map_len {
             let key = self.read_string()?;
             match key.as_str() {
                 "name" => name = Some(self.read_string()?),
                 "rowCount" => row_count = Some(decode::read_int::<u32, _>(&mut self.reader)?),
                 "columns" => {
                     let column_count = decode::read_array_len(&mut self.reader)?;
-
-                    // VALIDATION: 'columns' must be the last key to allow streaming its elements.
-                    if i != cat_map_len - 1 {
-                        anyhow::bail!("Streaming Error: 'columns' is not the last key in category '{:?}'. Full block loading required.", name);
+                    if columns.is_some() {
+                        anyhow::bail!("Duplicate 'columns' field in category");
                     }
-
-                    return Ok(CategoryHeader {
-                        name: name.context("Category name missing")?,
-                        row_count: row_count.context("Category rowCount missing")?,
-                        column_count,
-                    });
+                    columns = Some(column_count);
+                    // Consume columns now so fields after them can be parsed. At most one
+                    // category is buffered, which keeps memory bounded by the largest category.
+                    for _ in 0..column_count {
+                        self.pending_columns
+                            .push_back(rmp_serde::from_read(&mut self.reader)?);
+                    }
                 }
                 _ => self.skip_value()?,
             }
         }
-        anyhow::bail!("Category incomplete: 'columns' key not found")
+        Ok(CategoryHeader {
+            name: name.context("Category name missing")?,
+            row_count: row_count.context("Category rowCount missing")?,
+            column_count: columns.context("Category incomplete: 'columns' key not found")?,
+        })
     }
 
     /// Reads the next column fully. Since individual columns are small compared to total categories,
     /// this is the reasonable "leaf" of our streaming.
     pub fn next_column(&mut self) -> anyhow::Result<Column> {
+        if let Some(column) = self.pending_columns.pop_front() {
+            return Ok(column);
+        }
         let column: Column = rmp_serde::from_read(&mut self.reader)?;
         Ok(column)
     }
@@ -127,6 +155,16 @@ impl<R: Read> StreamingParser<R> {
 
     fn skip_value(&mut self) -> anyhow::Result<()> {
         let _ = rmpv::decode::read_value(&mut self.reader)?;
+        Ok(())
+    }
+
+    /// Ensure no bytes remain after the declared root structure.
+    pub fn ensure_eof(&mut self) -> anyhow::Result<()> {
+        let mut trailing = [0u8; 1];
+        anyhow::ensure!(
+            self.reader.read(&mut trailing)? == 0,
+            "Trailing bytes after BinaryCIF root object"
+        );
         Ok(())
     }
 }
@@ -243,6 +281,29 @@ mod tests {
         rmp::encode::write_str(&mut buf, "rowCount").unwrap();
         rmp::encode::write_u32(&mut buf, 10).unwrap();
         let mut parser = StreamingParser::new(std::io::Cursor::new(buf));
-        assert!(parser.next_category_header().is_err());
+        let category = parser.next_category_header().unwrap();
+        assert_eq!(category.name, "_cat");
+        assert_eq!(category.row_count, 10);
+        assert_eq!(category.column_count, 0);
+    }
+
+    #[test]
+    fn metadata_uses_declared_map_length_and_skips_extra_fields() {
+        let mut buf = Vec::new();
+        rmp::encode::write_map_len(&mut buf, 4).unwrap();
+        rmp::encode::write_str(&mut buf, "version").unwrap();
+        rmp::encode::write_str(&mut buf, "1").unwrap();
+        rmp::encode::write_str(&mut buf, "encoder").unwrap();
+        rmp::encode::write_str(&mut buf, "test").unwrap();
+        rmp::encode::write_str(&mut buf, "extra").unwrap();
+        rmp::encode::write_u32(&mut buf, 42).unwrap();
+        rmp::encode::write_str(&mut buf, "dataBlocks").unwrap();
+        rmp::encode::write_array_len(&mut buf, 0).unwrap();
+        let mut parser = StreamingParser::new(std::io::Cursor::new(buf));
+        assert_eq!(
+            parser.parse_file_metadata().unwrap(),
+            ("1".into(), "test".into(), 0)
+        );
+        parser.ensure_eof().unwrap();
     }
 }
