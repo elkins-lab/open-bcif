@@ -10,7 +10,7 @@ The easiest way to install is via `cargo`:
 cargo install open-bcif
 ```
 
-Alternatively, you can download pre-built binaries from the [Releases](https://github.com/elkins/open-bcif/releases) page.
+Alternatively, you can download pre-built binaries from the [Releases](https://github.com/elkins-lab/open-bcif/releases) page.
 
 ## 2. Basic Validation
 

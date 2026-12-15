@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use open-bcif in your research, please cite it as below."
+title: "open-bcif: High-performance streaming toolkit for BinaryCIF"
+type: software
+authors:
+  - family-names: Elkins
+    given-names: George
+version: 0.2.0
+date-released: 2026-12-06
+license: MIT
+repository-code: "https://github.com/elkins-lab/open-bcif"
+url: "https://elkins-lab.github.io/open-bcif/"
+abstract: >-
+  A streaming toolkit and Rust library for validating, splitting, merging,
+  and converting BinaryCIF (BCIF) files.
+keywords:
+  - structural biology
+  - BinaryCIF
+  - mmCIF
+  - PDB
+  - Rust

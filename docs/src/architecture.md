@@ -14,5 +14,5 @@ Validation, splitting, and merging stream one category at a time. Their working 
 
 - **Hybrid Parsing**: Uses a custom streaming MessagePack parser to traverse the BCIF hierarchy (`DataBlock` -> `Category` -> `Column`) incrementally.
 - **Full Encoding Support**: Supports all standard BCIF encodings, including `ByteArray`, `Delta`, `RunLength`, `FixedPoint`, `IntegerPacking`, `IntervalQuantization`, and `StringArray`.
-- **Validation Engine**: Parallelized validation using `rayon` for high-throughput integrity checks.
+- **Validation Engine**: Single-pass, streaming validation of file structure, encoding chains, decoded column and mask lengths, mask values, and trailing bytes.
 - **Robust Testing**: Comprehensive test suite including unit tests with parameterized matrices (via `rstest`) and end-to-end integration tests.

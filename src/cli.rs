@@ -14,7 +14,7 @@ pub enum Commands {
         /// Path to the BinaryCIF file
         input: String,
     },
-    /// Splits a BinaryCIF file into multiple files by DataBlock or Category
+    /// Splits a BinaryCIF file into one file per data block
     Split {
         /// Path to the input BinaryCIF file
         input: String,
@@ -30,14 +30,14 @@ pub enum Commands {
         #[arg(short, long)]
         output: String,
     },
-    /// Converts between BinaryCIF and other formats (e.g., text CIF)
+    /// Converts a BinaryCIF file to text CIF
     Convert {
         /// Path to the input file
         input: String,
         /// Path to the output file
         #[arg(short, long)]
         output: String,
-        /// Target format (e.g., "cif", "bcif")
+        /// Target format (currently only "cif")
         #[arg(short, long)]
         format: String,
     },
