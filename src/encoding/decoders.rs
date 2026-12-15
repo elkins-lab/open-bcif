@@ -24,7 +24,7 @@ pub fn decode_encoded(data: &[u8], encoding: &[Encoding]) -> anyhow::Result<Vec<
 
 /// Decode a numeric encoding chain. Descriptors are stored outermost first, so
 /// transformations are undone from the final descriptor back toward the first.
-fn decode_numbers(data: &[u8], encoding: &[Encoding]) -> anyhow::Result<Vec<f64>> {
+pub(crate) fn decode_numbers(data: &[u8], encoding: &[Encoding]) -> anyhow::Result<Vec<f64>> {
     let Some(base) = encoding
         .iter()
         .rposition(|e| matches!(e, Encoding::ByteArray { .. }))

@@ -44,6 +44,7 @@
 #[doc(hidden)]
 pub mod cli;
 pub mod commands;
+pub mod document;
 pub mod encoding;
 pub mod streaming;
 #[doc(hidden)]

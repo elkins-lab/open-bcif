@@ -1,0 +1,16 @@
+[package]
+name = "open-bcif-python"
+version.workspace = true
+edition = "2021"
+description = "Python bindings for open-bcif"
+license = "MIT"
+publish = false
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+open-bcif = { path = ".." }
+anyhow = "1.0"
+pyo3 = { version = "0.30", features = ["abi3-py39"] }
