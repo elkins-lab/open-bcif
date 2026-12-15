@@ -65,10 +65,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-      - uses: actions/setup-python@v5
+      # setup-uv supplies its own Python builds, including versions the runner
+      # images no longer ship (e.g. 3.9 on Ubuntu 26.04).
+      - uses: astral-sh/setup-uv@v6
         with:
           python-version: ${{ matrix.python }}
+          activate-environment: true
       - name: Build and install
-        run: pip install "./python[test]"
+        run: uv pip install "./python[test]"
       - name: Run tests
         run: pytest python/tests
