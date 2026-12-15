@@ -5,18 +5,20 @@ type: software
 authors:
   - family-names: Elkins
     given-names: George
-version: 0.2.0
+version: 0.3.0
 doi: 10.5281/zenodo.21014222
-date-released: 2026-12-06
+date-released: 2026-12-15
 license: MIT
 repository-code: "https://github.com/elkins-lab/open-bcif"
 url: "https://elkins-lab.github.io/open-bcif/"
 abstract: >-
-  A streaming toolkit and Rust library for validating, splitting, merging,
-  and converting BinaryCIF (BCIF) files.
+  A streaming toolkit, Rust library, and Python package for reading,
+  validating, splitting, merging, and converting BinaryCIF (BCIF) files,
+  the binary encoding of mmCIF used by the Protein Data Bank.
 keywords:
   - structural biology
   - BinaryCIF
   - mmCIF
   - PDB
   - Rust
+  - Python
