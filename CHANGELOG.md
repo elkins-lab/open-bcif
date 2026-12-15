@@ -1,11 +1,6 @@
 # Changelog
 
-## [Unreleased]
-
-### Fixed
-
-- The crates.io documentation link pointed to a nonexistent site; it now points to docs.rs, and all repository links use `elkins-lab/open-bcif`.
-- README and docs now describe what the tool does: split works per data block, convert outputs text CIF only, validation does not check mmCIF dictionaries, and memory is bounded by the largest category. Removed claims about zero-copy parsing and `rayon`.
+## [0.3.0] - 2026-12-15
 
 ### Added
 
@@ -19,6 +14,11 @@
 ### Changed
 
 - The `cli` and `test_utils` modules are hidden from the public API docs. They stay public for the binary and integration tests.
+
+### Fixed
+
+- The crates.io documentation link pointed to a nonexistent site; it now points to docs.rs, and all repository links use `elkins-lab/open-bcif`.
+- README and docs now describe what the tool does: split works per data block, convert outputs text CIF only, validation does not check mmCIF dictionaries, and memory is bounded by the largest category. Removed claims about zero-copy parsing and `rayon`.
 
 ## [0.2.0] - 2026-12-06
 
