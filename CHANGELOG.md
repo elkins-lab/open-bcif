@@ -9,6 +9,10 @@
 
 ### Added
 
+- Python package (`pip install open-bcif`, in `python/`): `open_bcif.read()` loads BinaryCIF from a path, bytes, or file object into numpy arrays, with `Category.to_pandas()`, masks for `.`/`?` values, and a category filter. Built with PyO3 as an abi3 wheel for Python 3.9+.
+- `open_bcif::document` Rust module: read a whole file or selected categories (`read_path`, `read_bytes`, `read_from`) and decode columns to typed values (`ColumnValues::Int`/`Float`/`Str`) with their masks.
+- Gzip-compressed BinaryCIF input is detected automatically by the `document` reader.
+- Test fixture encoded by Mol* (PDBe), with a test that it decodes to the same values as the RCSB-encoded file.
 - `CITATION.cff`, so GitHub shows a "Cite this repository" button, plus the Zenodo DOI ([10.5281/zenodo.21014222](https://doi.org/10.5281/zenodo.21014222)) in the citation file, README badge, and BibTeX.
 - CI checks for formatting, Clippy, rustdoc warnings, and benchmark compilation, with tests on Linux, macOS, and Windows.
 

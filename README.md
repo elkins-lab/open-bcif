@@ -27,7 +27,8 @@
 - **Split**: Write each data block of a BCIF file to its own file.
 - **Merge**: Combine the data blocks of several BCIF files into one file.
 - **Convert**: Decode BCIF to text CIF.
-- **Library**: Use the streaming parser, writer, and decoders from your own Rust code (see [docs.rs](https://docs.rs/open-bcif)).
+- **Python**: `pip install open-bcif` reads BinaryCIF straight into numpy arrays and pandas DataFrames.
+- **Rust library**: Typed column access (`open_bcif::document`) plus the streaming parser and writer (see [docs.rs](https://docs.rs/open-bcif)).
 
 ## Installation
 
@@ -75,6 +76,35 @@ open-bcif merge part1.bcif part2.bcif --output merged.bcif
 ### Convert to Text CIF
 ```bash
 open-bcif convert structure.bcif --output structure.cif --format cif
+```
+
+## Python
+
+```bash
+pip install open-bcif
+```
+
+```python
+import open_bcif
+
+f = open_bcif.read("1crn.bcif", categories=["atom_site"])  # .bcif.gz works too
+atoms = f.block["atom_site"]
+xyz = atoms["Cartn_x"], atoms["Cartn_y"], atoms["Cartn_z"]  # float64 numpy arrays
+df = atoms.to_pandas()                                      # needs pandas
+```
+
+See the [Python guide](https://elkins-lab.github.io/open-bcif/python.html) for the full API.
+
+## Rust Library
+
+```rust
+use open_bcif::document::{read_path, ColumnValues, ReadOptions};
+
+let file = read_path("1crn.bcif", &ReadOptions::default().categories(["atom_site"]))?;
+let atoms = file.data_blocks[0].category("atom_site").unwrap();
+if let ColumnValues::Float(x) = atoms.decode_column("Cartn_x")?.unwrap().values {
+    println!("{} atoms, first x = {}", x.len(), x[0]);
+}
 ```
 
 ## Architecture

@@ -1,0 +1,399 @@
+//! Typed, in-memory access to BinaryCIF files.
+//!
+//! The [`streaming`](crate::streaming) module walks a file one category at a time and
+//! hands back still-encoded columns. This module builds on it to load a whole file (or
+//! only the categories you ask for) and decode columns into typed values:
+//!
+//! ```no_run
+//! use open_bcif::document::{read_path, ColumnValues, ReadOptions};
+//!
+//! fn main() -> anyhow::Result<()> {
+//!     // Keep only `atom_site`; every other category is skipped while streaming.
+//!     let options = ReadOptions::default().categories(["atom_site"]);
+//!     let file = read_path("1crn.bcif", &options)?;
+//!
+//!     let atom_site = file.data_blocks[0].category("atom_site").unwrap();
+//!     let x = atom_site.decode_column("Cartn_x")?.unwrap();
+//!     if let ColumnValues::Float(coords) = &x.values {
+//!         println!("first x coordinate: {}", coords[0]);
+//!     }
+//!     Ok(())
+//! }
+//! ```
+//!
+//! Category names can be given with or without the leading underscore used in the file
+//! (`atom_site` and `_atom_site` are equivalent). Gzip-compressed input is detected
+//! automatically.
+
+use crate::encoding::decoders::{decode_encoded, decode_numbers};
+use crate::encoding::{EncodedData, Encoding};
+use crate::streaming::parser::StreamingParser;
+use crate::streaming::{Category, Column, DataBlock, File};
+use anyhow::Context;
+use flate2::bufread::MultiGzDecoder;
+use std::io::{BufRead, BufReader, Read};
+use std::path::Path;
+
+/// Mask value for a present value.
+pub const MASK_PRESENT: u8 = 0;
+/// Mask value for a value that is not applicable (`.` in text CIF).
+pub const MASK_NOT_APPLICABLE: u8 = 1;
+/// Mask value for a value that is unknown (`?` in text CIF).
+pub const MASK_UNKNOWN: u8 = 2;
+
+/// The decoded values of one column, in the type its encoding declares.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ColumnValues {
+    /// Integer columns (any of the BinaryCIF integer types).
+    Int(Vec<i64>),
+    /// Floating-point columns (`Float32` values are widened to `f64`).
+    Float(Vec<f64>),
+    /// String columns (`StringArray` encoding).
+    Str(Vec<String>),
+}
+
+impl ColumnValues {
+    /// Number of values in the column.
+    pub fn len(&self) -> usize {
+        match self {
+            ColumnValues::Int(v) => v.len(),
+            ColumnValues::Float(v) => v.len(),
+            ColumnValues::Str(v) => v.len(),
+        }
+    }
+
+    /// True if the column has no values.
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+}
+
+/// A fully decoded column.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DecodedColumn {
+    pub name: String,
+    pub values: ColumnValues,
+    /// One entry per row: [`MASK_PRESENT`], [`MASK_NOT_APPLICABLE`], or [`MASK_UNKNOWN`].
+    /// `None` means every value is present.
+    pub mask: Option<Vec<u8>>,
+}
+
+impl DecodedColumn {
+    /// True if the value in `row` is present (not `.` or `?`).
+    pub fn is_present(&self, row: usize) -> bool {
+        self.mask
+            .as_ref()
+            .is_none_or(|mask| mask.get(row) == Some(&MASK_PRESENT))
+    }
+}
+
+/// Options for [`read_path`], [`read_bytes`], and [`read_from`].
+#[derive(Debug, Clone, Default)]
+pub struct ReadOptions {
+    categories: Option<Vec<String>>,
+}
+
+impl ReadOptions {
+    /// Keep only these categories. Names may include or omit the leading underscore.
+    pub fn categories<I, S>(mut self, names: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<str>,
+    {
+        self.categories = Some(
+            names
+                .into_iter()
+                .map(|n| normalize_name(n.as_ref()).to_string())
+                .collect(),
+        );
+        self
+    }
+
+    fn keeps(&self, category: &str) -> bool {
+        self.categories
+            .as_ref()
+            .is_none_or(|keep| keep.iter().any(|k| k == normalize_name(category)))
+    }
+}
+
+/// Strip the leading underscore that BinaryCIF category names usually carry.
+pub fn normalize_name(name: &str) -> &str {
+    name.strip_prefix('_').unwrap_or(name)
+}
+
+/// Read a BinaryCIF file (plain or gzip-compressed) from disk.
+pub fn read_path(path: impl AsRef<Path>, options: &ReadOptions) -> anyhow::Result<File> {
+    let path = path.as_ref();
+    let file = std::fs::File::open(path)?;
+    read_from(file, options).with_context(|| format!("Failed to read {}", path.display()))
+}
+
+/// Read a BinaryCIF file (plain or gzip-compressed) from memory.
+pub fn read_bytes(data: &[u8], options: &ReadOptions) -> anyhow::Result<File> {
+    read_from(data, options)
+}
+
+/// Read a BinaryCIF file (plain or gzip-compressed) from any reader.
+pub fn read_from<R: Read>(reader: R, options: &ReadOptions) -> anyhow::Result<File> {
+    let mut reader = BufReader::new(reader);
+    let is_gzip = reader.fill_buf()?.starts_with(&[0x1f, 0x8b]);
+    if is_gzip {
+        read_uncompressed(BufReader::new(MultiGzDecoder::new(reader)), options)
+    } else {
+        read_uncompressed(reader, options)
+    }
+}
+
+fn read_uncompressed<R: Read>(reader: R, options: &ReadOptions) -> anyhow::Result<File> {
+    let mut parser = StreamingParser::new(reader);
+    let (version, encoder, block_count) = parser.parse_file_metadata()?;
+    let mut data_blocks = Vec::with_capacity(block_count as usize);
+    for _ in 0..block_count {
+        let block = parser.next_data_block_header()?;
+        let mut categories = Vec::new();
+        for _ in 0..block.category_count {
+            let header = parser.next_category_header()?;
+            let mut columns = Vec::with_capacity(header.column_count as usize);
+            for _ in 0..header.column_count {
+                columns.push(parser.next_column()?);
+            }
+            if options.keeps(&header.name) {
+                categories.push(Category {
+                    name: header.name,
+                    row_count: header.row_count,
+                    columns,
+                });
+            }
+        }
+        data_blocks.push(DataBlock {
+            header: block.header,
+            categories,
+        });
+    }
+    parser.ensure_eof()?;
+    Ok(File {
+        version,
+        encoder,
+        data_blocks,
+    })
+}
+
+impl File {
+    /// The data block with this header, if any.
+    pub fn block(&self, header: &str) -> Option<&DataBlock> {
+        self.data_blocks.iter().find(|b| b.header == header)
+    }
+}
+
+impl DataBlock {
+    /// The category with this name. The leading underscore is optional.
+    pub fn category(&self, name: &str) -> Option<&Category> {
+        let name = normalize_name(name);
+        self.categories
+            .iter()
+            .find(|c| normalize_name(&c.name) == name)
+    }
+}
+
+impl Category {
+    /// The (still encoded) column with this name.
+    pub fn column(&self, name: &str) -> Option<&Column> {
+        self.columns.iter().find(|c| c.name == name)
+    }
+
+    /// Names of the columns, in file order.
+    pub fn column_names(&self) -> impl Iterator<Item = &str> {
+        self.columns.iter().map(|c| c.name.as_str())
+    }
+
+    /// Decode the column with this name. Returns `Ok(None)` if there is no such column.
+    pub fn decode_column(&self, name: &str) -> anyhow::Result<Option<DecodedColumn>> {
+        self.column(name)
+            .map(|c| {
+                c.decode(self.row_count as usize)
+                    .with_context(|| format!("Category '{}' column '{}'", self.name, name))
+            })
+            .transpose()
+    }
+}
+
+impl Column {
+    /// Decode this column, checking that values and mask both have `row_count` entries.
+    pub fn decode(&self, row_count: usize) -> anyhow::Result<DecodedColumn> {
+        let values = decode_values(&self.data)?;
+        anyhow::ensure!(
+            values.len() == row_count,
+            "Column '{}' decoded to {} values, expected {}",
+            self.name,
+            values.len(),
+            row_count
+        );
+        let mask = self
+            .mask
+            .as_ref()
+            .map(|mask| decode_mask(mask, row_count))
+            .transpose()
+            .with_context(|| format!("Column '{}' mask", self.name))?;
+        Ok(DecodedColumn {
+            name: self.name.clone(),
+            values,
+            mask,
+        })
+    }
+}
+
+enum NumericKind {
+    Int,
+    Float,
+}
+
+/// The outermost encoding step determines the type of the decoded values.
+fn numeric_kind(encoding: &[Encoding]) -> anyhow::Result<NumericKind> {
+    let type_code = match encoding.first() {
+        Some(Encoding::ByteArray { data_type }) => *data_type,
+        Some(Encoding::Delta { src_type, .. }) | Some(Encoding::RunLength { src_type, .. }) => {
+            *src_type
+        }
+        Some(Encoding::FixedPoint { .. }) | Some(Encoding::IntervalQuantization { .. }) => {
+            return Ok(NumericKind::Float)
+        }
+        Some(Encoding::IntegerPacking { .. }) => return Ok(NumericKind::Int),
+        Some(Encoding::StringArray { .. }) => anyhow::bail!("StringArray is not numeric"),
+        None => anyhow::bail!("Encoding chain is empty"),
+    };
+    match type_code {
+        1..=6 => Ok(NumericKind::Int),
+        32 | 33 => Ok(NumericKind::Float),
+        other => anyhow::bail!("Unsupported data type: {}", other),
+    }
+}
+
+fn decode_values(data: &EncodedData) -> anyhow::Result<ColumnValues> {
+    if matches!(data.encoding.first(), Some(Encoding::StringArray { .. })) {
+        return Ok(ColumnValues::Str(decode_encoded(
+            &data.data,
+            &data.encoding,
+        )?));
+    }
+    let kind = numeric_kind(&data.encoding)?;
+    let numbers = decode_numbers(&data.data, &data.encoding)?;
+    Ok(match kind {
+        NumericKind::Float => ColumnValues::Float(numbers),
+        NumericKind::Int => ColumnValues::Int(
+            numbers
+                .into_iter()
+                .map(|v| {
+                    anyhow::ensure!(
+                        v.is_finite() && v.fract() == 0.0,
+                        "Integer column contains non-integer value {}",
+                        v
+                    );
+                    Ok(v as i64)
+                })
+                .collect::<anyhow::Result<_>>()?,
+        ),
+    })
+}
+
+fn decode_mask(mask: &EncodedData, row_count: usize) -> anyhow::Result<Vec<u8>> {
+    let values = decode_numbers(&mask.data, &mask.encoding)?;
+    anyhow::ensure!(
+        values.len() == row_count,
+        "Mask has {} values, expected {}",
+        values.len(),
+        row_count
+    );
+    values
+        .into_iter()
+        .map(|v| match v {
+            0.0 => Ok(MASK_PRESENT),
+            1.0 => Ok(MASK_NOT_APPLICABLE),
+            2.0 => Ok(MASK_UNKNOWN),
+            other => anyhow::bail!("Invalid mask value {}", other),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::test_utils::create_complex_sample;
+
+    fn sample_bytes() -> Vec<u8> {
+        rmp_serde::to_vec_named(&create_complex_sample()).unwrap()
+    }
+
+    #[test]
+    fn decodes_typed_columns() {
+        let file = read_bytes(&sample_bytes(), &ReadOptions::default()).unwrap();
+        let category = file.data_blocks[0].category("test_category").unwrap();
+        assert_eq!(
+            category
+                .decode_column("delta_data")
+                .unwrap()
+                .unwrap()
+                .values,
+            ColumnValues::Int(vec![11, 12, 14])
+        );
+        assert!(category.decode_column("missing").unwrap().is_none());
+    }
+
+    #[test]
+    fn category_filter_skips_other_categories() {
+        let options = ReadOptions::default().categories(["_nothing_here"]);
+        let file = read_bytes(&sample_bytes(), &options).unwrap();
+        assert_eq!(file.data_blocks.len(), 2);
+        assert!(file.data_blocks[0].categories.is_empty());
+    }
+
+    #[test]
+    fn reads_gzip_input() {
+        use flate2::{write::GzEncoder, Compression};
+        use std::io::Write;
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+        encoder.write_all(&sample_bytes()).unwrap();
+        let file = read_bytes(&encoder.finish().unwrap(), &ReadOptions::default()).unwrap();
+        assert_eq!(file.data_blocks[0].header, "TEST_BLOCK_1");
+    }
+
+    #[test]
+    fn rejects_trailing_bytes() {
+        let mut bytes = sample_bytes();
+        bytes.push(0);
+        assert!(read_bytes(&bytes, &ReadOptions::default()).is_err());
+    }
+
+    #[test]
+    fn mask_values_are_checked() {
+        let mask = EncodedData {
+            encoding: vec![Encoding::ByteArray { data_type: 4 }],
+            data: serde_bytes::ByteBuf::from(vec![0, 1, 2]),
+        };
+        assert_eq!(decode_mask(&mask, 3).unwrap(), vec![0, 1, 2]);
+        assert!(decode_mask(&mask, 2).is_err());
+        let bad = EncodedData {
+            encoding: vec![Encoding::ByteArray { data_type: 4 }],
+            data: serde_bytes::ByteBuf::from(vec![3]),
+        };
+        assert!(decode_mask(&bad, 1).is_err());
+    }
+
+    #[test]
+    fn output_type_follows_outermost_encoding() {
+        assert!(matches!(
+            numeric_kind(&[
+                Encoding::FixedPoint {
+                    factor: 1000.0,
+                    src_type: 33
+                },
+                Encoding::ByteArray { data_type: 3 }
+            ])
+            .unwrap(),
+            NumericKind::Float
+        ));
+        assert!(matches!(
+            numeric_kind(&[Encoding::ByteArray { data_type: 6 }]).unwrap(),
+            NumericKind::Int
+        ));
+    }
+}

@@ -1,6 +1,12 @@
+[workspace]
+members = [".", "python"]
+
+[workspace.package]
+version = "0.2.0"
+
 [package]
 name = "open-bcif"
-version = "0.2.0"
+version.workspace = true
 edition = "2021"
 authors = ["George Elkins"]
 description = "A high-performance streaming toolkit for BinaryCIF (BCIF) files."
@@ -23,6 +29,7 @@ anyhow = "1.0"
 log = "0.4"
 env_logger = "0.10"
 indicatif = "0.17"
+flate2 = "1"
 
 [dev-dependencies]
 assert_cmd = "2.0"
