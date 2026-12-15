@@ -1,32 +1,33 @@
-# open-bcif: The Infrastructure Bridge
+# open-bcif
 
 [![Crates.io Version](https://img.shields.io/crates/v/open-bcif)](https://crates.io/crates/open-bcif)
 [![Crates.io Downloads](https://img.shields.io/crates/d/open-bcif)](https://crates.io/crates/open-bcif)
-[![CI](https://github.com/elkins/open-bcif/actions/workflows/rust.yml/badge.svg)](https://github.com/elkins/open-bcif/actions/workflows/rust.yml)
+[![docs.rs](https://img.shields.io/docsrs/open-bcif)](https://docs.rs/open-bcif)
+[![CI](https://github.com/elkins-lab/open-bcif/actions/workflows/rust.yml/badge.svg)](https://github.com/elkins-lab/open-bcif/actions/workflows/rust.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21014222.svg)](https://doi.org/10.5281/zenodo.21014222)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Rust](https://img.shields.io/badge/Powered_by-Rust-orange.svg)](https://www.rust-lang.org/)
 
-`open-bcif` is a high-performance, streaming-capable toolkit for manipulating and validating BinaryCIF (BCIF) files. Designed for structural biology data at scale, it provides a "Swiss Army Knife" CLI that can handle GB-scale files efficiently without loading them entirely into memory.
+`open-bcif` is a streaming toolkit and Rust library for validating, splitting, merging, and converting BinaryCIF (BCIF) files, the binary MessagePack encoding of mmCIF used by the PDB. It reads files one category at a time, so memory use is bounded by the largest category rather than by the whole file.
 
 ---
 
 ### 🧪 For Structural Biologists
-*   **Modern Data Standards:** As the PDB moves to BinaryCIF, `open-bcif` ensures you can handle GB-scale structural data without the memory overhead of legacy formats.
-*   **Scientific Validation:** Includes strict validation of column data types and dictionary compliance.
+*   **Modern Data Standards:** Work directly with the BinaryCIF files the PDB distributes, without a round trip through text mmCIF.
+*   **Strict Validation:** Checks the file structure, every encoding chain, decoded column and mask lengths, mask values, and trailing bytes, and reports malformed data instead of silently accepting it.
 
 ### ⚙️ For Systems Engineers
-*   **Blazing Fast:** Built in Rust for maximum throughput, utilizing zero-copy parsing and MessagePack optimization.
-*   **Memory Efficient:** Uses a streaming architecture that can process massive structural biological data on commodity hardware.
+*   **Fast:** Written in Rust, with a custom incremental MessagePack parser for the BinaryCIF hierarchy.
+*   **Memory Efficient:** Validation, split, merge, and conversion hold one category in memory at a time. (The largest category, usually `_atom_site`, still sets the peak.)
 
 ---
 
 ## Features
 
-- **Validate**: Check the structural integrity and encoding of BCIF files.
-- **Split**: Break large BCIF files into smaller chunks by DataBlock or Category.
-- **Merge**: Combine multiple BCIF files into a single optimized stream.
-- **Convert**: High-speed conversion between BCIF and other formats (e.g., text CIF).
-- **Streaming Engine**: Built on a reactive streaming architecture to minimize memory footprint.
+- **Validate**: Check the structural integrity and encodings of a BCIF file.
+- **Split**: Write each data block of a BCIF file to its own file.
+- **Merge**: Combine the data blocks of several BCIF files into one file.
+- **Convert**: Decode BCIF to text CIF.
+- **Library**: Use the streaming parser, writer, and decoders from your own Rust code (see [docs.rs](https://docs.rs/open-bcif)).
 
 ## Installation
 
@@ -40,7 +41,7 @@ cargo install open-bcif
 
 ### Pre-built Binaries
 
-Download the latest pre-compiled binaries for Linux, macOS, and Windows from the [GitHub Releases](https://github.com/elkins/open-bcif/releases) page.
+Download the latest pre-compiled binaries for Linux, macOS, and Windows from the [GitHub Releases](https://github.com/elkins-lab/open-bcif/releases) page.
 
 1.  Download the binary for your platform.
 2.  Make it executable (Linux/macOS): `chmod +x open-bcif-*`
@@ -49,7 +50,7 @@ Download the latest pre-compiled binaries for Linux, macOS, and Windows from the
 ### From Source
 
 ```bash
-git clone https://github.com/elkins/open-bcif.git
+git clone https://github.com/elkins-lab/open-bcif.git
 cd open-bcif
 cargo install --path .
 ```
@@ -71,6 +72,11 @@ open-bcif split large_entry.bcif --output-dir ./parts
 open-bcif merge part1.bcif part2.bcif --output merged.bcif
 ```
 
+### Convert to Text CIF
+```bash
+open-bcif convert structure.bcif --output structure.cif --format cif
+```
+
 ## Architecture
 
 `open-bcif` is written in Rust for maximum performance and memory safety. It utilizes a custom streaming MessagePack parser to traverse the BCIF hierarchy (`DataBlock` -> `Category` -> `Column`) incrementally.
@@ -79,14 +85,15 @@ For more details, see the [Documentation](https://elkins-lab.github.io/open-bcif
 
 ## Citation
 
-If you use `open-bcif` in your research, please cite it as:
+If you use `open-bcif` in your research, please cite it. GitHub's "Cite this repository" button (from [CITATION.cff](CITATION.cff)) gives APA and BibTeX, or use the BibTeX below. The DOI [10.5281/zenodo.21014222](https://doi.org/10.5281/zenodo.21014222) covers all versions; each release also has its own DOI on [Zenodo](https://doi.org/10.5281/zenodo.21014222).
 
 ```bibtex
 @software{elkins2026openbcif,
   author = {Elkins, George},
   title = {open-bcif: High-performance streaming toolkit for BinaryCIF},
   year = {2026},
-  url = {https://github.com/elkins/open-bcif},
+  url = {https://github.com/elkins-lab/open-bcif},
+  doi = {10.5281/zenodo.21014222},
   version = {0.2.0}
 }
 ```

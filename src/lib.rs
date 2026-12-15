@@ -41,8 +41,10 @@
 //! }
 //! ```
 
+#[doc(hidden)]
 pub mod cli;
 pub mod commands;
 pub mod encoding;
 pub mod streaming;
+#[doc(hidden)]
 pub mod test_utils;

@@ -1,5 +1,21 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- The crates.io documentation link pointed to a nonexistent site; it now points to docs.rs, and all repository links use `elkins-lab/open-bcif`.
+- README and docs now describe what the tool does: split works per data block, convert outputs text CIF only, validation does not check mmCIF dictionaries, and memory is bounded by the largest category. Removed claims about zero-copy parsing and `rayon`.
+
+### Added
+
+- `CITATION.cff`, so GitHub shows a "Cite this repository" button, plus the Zenodo DOI ([10.5281/zenodo.21014222](https://doi.org/10.5281/zenodo.21014222)) in the citation file, README badge, and BibTeX.
+- CI checks for formatting, Clippy, rustdoc warnings, and benchmark compilation, with tests on Linux, macOS, and Windows.
+
+### Changed
+
+- The `cli` and `test_utils` modules are hidden from the public API docs. They stay public for the binary and integration tests.
+
 ## [0.2.0] - 2026-12-06
 
 ### Breaking changes

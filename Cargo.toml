@@ -4,9 +4,10 @@ version = "0.2.0"
 edition = "2021"
 authors = ["George Elkins"]
 description = "A high-performance streaming toolkit for BinaryCIF (BCIF) files."
-repository = "https://github.com/elkins/open-bcif"
-homepage = "https://github.com/elkins/open-bcif"
-documentation = "https://elkins.github.io/open-bcif/"
+repository = "https://github.com/elkins-lab/open-bcif"
+homepage = "https://elkins-lab.github.io/open-bcif/"
+documentation = "https://docs.rs/open-bcif"
+readme = "README.md"
 license = "MIT"
 keywords = ["structural-biology", "cif", "binarycif", "streaming", "parser"]
 categories = ["science", "data-structures"]
@@ -40,5 +41,7 @@ harness = false
 
 [package.metadata.release]
 pre-release-replacements = [
-  {file="README.md", search="version = \\{[0-9.]+\\}", replace="version = {{{version}}}", min=1}
+  {file="README.md", search="version = \\{[0-9.]+\\}", replace="version = {{{version}}}", min=1},
+  {file="CITATION.cff", search="(?m)^version: [0-9.]+$", replace="version: {{version}}", min=1},
+  {file="CITATION.cff", search="(?m)^date-released: [0-9-]+$", replace="date-released: {{date}}", min=1}
 ]
