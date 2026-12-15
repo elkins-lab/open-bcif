@@ -749,6 +749,7 @@ dependencies = [
  "anyhow",
  "open-bcif",
  "pyo3",
+ "rayon",
 ]
 
 [[package]]

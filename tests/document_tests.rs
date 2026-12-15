@@ -96,3 +96,29 @@ fn rcsb_and_pdbe_encodings_agree() {
         assert_eq!(column(&rcsb, name), column(&pdbe, name), "{name}");
     }
 }
+
+/// The compact string-table decode must expand to exactly what `decode` returns.
+#[test]
+fn string_tables_match_full_decode() {
+    let mut checked = 0;
+    for path in [RCSB, PDBE, "tests/data/1ubq.bcif"] {
+        let file = read_path(path, &ReadOptions::default()).unwrap();
+        for category in &file.data_blocks[0].categories {
+            let rows = category.row_count as usize;
+            for column in &category.columns {
+                let table = column.decode_string_table(rows).unwrap();
+                match (table, column.decode(rows).unwrap()) {
+                    (Some(table), decoded) => {
+                        assert_eq!(ColumnValues::Str(table.expand()), decoded.values);
+                        assert_eq!(column.decode_mask(rows).unwrap(), decoded.mask);
+                        checked += 1;
+                    }
+                    (None, decoded) => {
+                        assert!(!matches!(decoded.values, ColumnValues::Str(_)))
+                    }
+                }
+            }
+        }
+    }
+    assert!(checked > 1000, "only {checked} string columns checked");
+}

@@ -16,7 +16,7 @@
 *   **Strict Validation:** Checks the file structure, every encoding chain, decoded column and mask lengths, mask values, and trailing bytes, and reports malformed data instead of silently accepting it.
 
 ### ⚙️ For Systems Engineers
-*   **Fast:** Written in Rust, with a custom incremental MessagePack parser for the BinaryCIF hierarchy.
+*   **Fast:** Written in Rust. From Python, it reads PDB entries as fast as biotite, 1.3–1.4× faster on very large structures, and about 12× faster than RCSB's python-mmcif ([benchmarks](benchmarks/README.md)).
 *   **Memory Efficient:** Validation, split, merge, and conversion hold one category in memory at a time. (The largest category, usually `_atom_site`, still sets the peak.)
 
 ---
@@ -94,6 +94,14 @@ df = atoms.to_pandas()                                      # needs pandas
 ```
 
 See the [Python guide](https://elkins-lab.github.io/open-bcif/python.html) for the full API.
+
+## Performance
+
+![Decode atom_site from 100 random PDB entries](docs/src/benchmark.svg)
+
+Decoding `atom_site` from 100 random PDB entries, plus three large ones up to 2.4
+million atoms. All readers decode identical values. Methodology, memory use, and
+how to reproduce: [benchmarks/](benchmarks/README.md).
 
 ## Rust Library
 

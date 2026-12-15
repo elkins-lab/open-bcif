@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `Category.decode_columns()` in Python decodes several columns at once on all CPU cores; `to_dict()` and `to_pandas()` use it.
+- `Column::decode_string_table` and `Column::decode_mask` in Rust: decode a string column as its distinct strings plus per-row indices, without expanding it.
+- `benchmarks/`: a reproducible comparison of Python BinaryCIF readers on 100 random PDB entries plus three large ones, covering time, peak memory, and agreement of decoded values.
+
+### Changed
+
+- Much faster decoding. Reading `atom_site` of 3J3Q (2.4 million atoms) from Python went from 2.9 s to about 0.25 s:
+  - string columns go to Python as BinaryCIF's table of distinct strings plus indices, and numpy expands them, instead of one Python `str` per row;
+  - integer columns decode as integers through `ByteArray`, `IntegerPacking`, `Delta`, and `RunLength`, instead of through `f64`;
+  - numeric results are written straight into the Python buffer.
+
 ## [0.3.0] - 2026-12-15
 
 ### Added

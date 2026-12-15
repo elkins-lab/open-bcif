@@ -1,0 +1,2319 @@
+{
+  "machine": {
+    "platform": "macOS-27.2.1-arm64-arm-64bit",
+    "cpu": "Apple M1 Max",
+    "cpu_count": 10,
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "versions": {
+      "open-bcif": "0.3.0",
+      "biotite": "2.0.0",
+      "mmcif": "1.2.1",
+      "ciftools": "0.2.1"
+    }
+  },
+  "files": {
+    "13QL": {
+      "group": "sample",
+      "size_mb": 0.451489,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.722208038903773
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.7582909679040313
+        },
+        "biotite": {
+          "ms": 2.802290953695774
+        },
+        "python-mmcif": {
+          "ms": 19.176000030711293
+        },
+        "ciftools": {
+          "ms": 30.23583407048136
+        }
+      },
+      "atoms": 2631
+    },
+    "1C7J": {
+      "group": "sample",
+      "size_mb": 0.367923,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.630916889756918
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.4707919219508767
+        },
+        "biotite": {
+          "ms": 2.816332969814539
+        },
+        "python-mmcif": {
+          "ms": 17.46325008571148
+        },
+        "ciftools": {
+          "ms": 57.267374941147864
+        }
+      },
+      "atoms": 4055
+    },
+    "1D89": {
+      "group": "sample",
+      "size_mb": 0.228253,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.080459031276405
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.1687080152332783
+        },
+        "biotite": {
+          "ms": 2.2545839892700315
+        },
+        "python-mmcif": {
+          "ms": 9.370041079819202
+        },
+        "ciftools": {
+          "ms": 16.183291911147535
+        }
+      },
+      "atoms": 1513
+    },
+    "1J5O": {
+      "group": "sample",
+      "size_mb": 0.754452,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.747834009118378
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.126874962821603
+        },
+        "biotite": {
+          "ms": 4.336209036409855
+        },
+        "python-mmcif": {
+          "ms": 42.53650002647191
+        },
+        "ciftools": {
+          "ms": 140.33550000749528
+        }
+      },
+      "atoms": 11720
+    },
+    "1JGK": {
+      "group": "sample",
+      "size_mb": 0.963187,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.734958008863032
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.70404205750674
+        },
+        "biotite": {
+          "ms": 4.010541015304625
+        },
+        "python-mmcif": {
+          "ms": 48.21612499654293
+        },
+        "ciftools": {
+          "ms": 177.92183300480247
+        }
+      },
+      "atoms": 18810
+    },
+    "1N05": {
+      "group": "sample",
+      "size_mb": 0.208382,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.1974999690428376
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.1190840052440763
+        },
+        "biotite": {
+          "ms": 2.2297080140560865
+        },
+        "python-mmcif": {
+          "ms": 8.906833012588322
+        },
+        "ciftools": {
+          "ms": 22.95341598801315
+        }
+      },
+      "atoms": 1278
+    },
+    "1N89": {
+      "group": "sample",
+      "size_mb": 0.527581,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.670833026058972
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.91929196100682
+        },
+        "biotite": {
+          "ms": 3.107916912995279
+        },
+        "python-mmcif": {
+          "ms": 25.89554199948907
+        },
+        "ciftools": {
+          "ms": 84.62504099588841
+        }
+      },
+      "atoms": 8784
+    },
+    "1U3U": {
+      "group": "sample",
+      "size_mb": 0.506928,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.0551250092685223
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.1552499858662486
+        },
+        "biotite": {
+          "ms": 3.3600839087739587
+        },
+        "python-mmcif": {
+          "ms": 29.40112492069602
+        },
+        "ciftools": {
+          "ms": 126.02029193658382
+        }
+      },
+      "atoms": 6826
+    },
+    "27AF": {
+      "group": "sample",
+      "size_mb": 0.394709,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.258374985307455
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.186166984960437
+        },
+        "biotite": {
+          "ms": 3.0873750802129507
+        },
+        "python-mmcif": {
+          "ms": 15.739707974717021
+        },
+        "ciftools": {
+          "ms": 30.601375037804246
+        }
+      },
+      "atoms": 1746
+    },
+    "2EYS": {
+      "group": "sample",
+      "size_mb": 0.359777,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.8674579225480556
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.908834023401141
+        },
+        "biotite": {
+          "ms": 2.9788329266011715
+        },
+        "python-mmcif": {
+          "ms": 17.34091597609222
+        },
+        "ciftools": {
+          "ms": 45.11283303145319
+        }
+      },
+      "atoms": 3658
+    },
+    "2H0V": {
+      "group": "sample",
+      "size_mb": 0.506175,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.958375076763332
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.090166999958456
+        },
+        "biotite": {
+          "ms": 3.634749911725521
+        },
+        "python-mmcif": {
+          "ms": 25.460208067670465
+        },
+        "ciftools": {
+          "ms": 82.43208297062665
+        }
+      },
+      "atoms": 5640
+    },
+    "2L63": {
+      "group": "sample",
+      "size_mb": 0.318164,
+      "readers": {
+        "open-bcif": {
+          "ms": 1.9796669948846102
+        },
+        "open-bcif (1 thread)": {
+          "ms": 1.6721660504117608
+        },
+        "biotite": {
+          "ms": 2.1820840192958713
+        },
+        "python-mmcif": {
+          "ms": 14.765291009098291
+        },
+        "ciftools": {
+          "ms": 48.792083049193025
+        }
+      },
+      "atoms": 5120
+    },
+    "2LM8": {
+      "group": "sample",
+      "size_mb": 0.311657,
+      "readers": {
+        "open-bcif": {
+          "ms": 1.7585000023245811
+        },
+        "open-bcif (1 thread)": {
+          "ms": 1.7121660057455301
+        },
+        "biotite": {
+          "ms": 2.0522079430520535
+        },
+        "python-mmcif": {
+          "ms": 14.561209012754261
+        },
+        "ciftools": {
+          "ms": 51.602040999569
+        }
+      },
+      "atoms": 5400
+    },
+    "2OHM": {
+      "group": "sample",
+      "size_mb": 0.329889,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.9381669592112303
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.8405829798430204
+        },
+        "biotite": {
+          "ms": 2.863458008505404
+        },
+        "python-mmcif": {
+          "ms": 15.310292015783489
+        },
+        "ciftools": {
+          "ms": 34.436625079251826
+        }
+      },
+      "atoms": 3062
+    },
+    "2P3K": {
+      "group": "sample",
+      "size_mb": 0.229615,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.2147910203784704
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.363167004659772
+        },
+        "biotite": {
+          "ms": 2.3939580423757434
+        },
+        "python-mmcif": {
+          "ms": 10.224208002910018
+        },
+        "ciftools": {
+          "ms": 30.390082974918187
+        }
+      },
+      "atoms": 1584
+    },
+    "2P8L": {
+      "group": "sample",
+      "size_mb": 0.356984,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.7344999834895134
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.7964169858023524
+        },
+        "biotite": {
+          "ms": 2.966957981698215
+        },
+        "python-mmcif": {
+          "ms": 16.988290939480066
+        },
+        "ciftools": {
+          "ms": 69.13237494882196
+        }
+      },
+      "atoms": 3677
+    },
+    "2R4R": {
+      "group": "sample",
+      "size_mb": 0.426449,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.9949169838801026
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.7864170260727406
+        },
+        "biotite": {
+          "ms": 3.165166941471398
+        },
+        "python-mmcif": {
+          "ms": 21.162374992854893
+        },
+        "ciftools": {
+          "ms": 60.95174991060048
+        }
+      },
+      "atoms": 4925
+    },
+    "2R5O": {
+      "group": "sample",
+      "size_mb": 0.346759,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.7910839999094605
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.839999971911311
+        },
+        "biotite": {
+          "ms": 3.0032499926164746
+        },
+        "python-mmcif": {
+          "ms": 16.281125019304454
+        },
+        "ciftools": {
+          "ms": 61.257290886715055
+        }
+      },
+      "atoms": 3158
+    },
+    "2XJ9": {
+      "group": "sample",
+      "size_mb": 0.397433,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.121500019915402
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.828333992511034
+        },
+        "biotite": {
+          "ms": 3.1621670350432396
+        },
+        "python-mmcif": {
+          "ms": 18.930374993942678
+        },
+        "ciftools": {
+          "ms": 52.54408298060298
+        }
+      },
+      "atoms": 4244
+    },
+    "30QJ": {
+      "group": "sample",
+      "size_mb": 0.576695,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.9359169313684106
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.454166046343744
+        },
+        "biotite": {
+          "ms": 5.103583098389208
+        },
+        "python-mmcif": {
+          "ms": 90.4322910355404
+        },
+        "ciftools": {
+          "ms": 275.5205410066992
+        }
+      },
+      "atoms": 16732
+    },
+    "3A7E": {
+      "group": "sample",
+      "size_mb": 0.27249,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.881458029150963
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.858207910321653
+        },
+        "biotite": {
+          "ms": 2.679290948435664
+        },
+        "python-mmcif": {
+          "ms": 11.597208096645772
+        },
+        "ciftools": {
+          "ms": 20.718666957691312
+        }
+      },
+      "atoms": 1748
+    },
+    "3BIU": {
+      "group": "sample",
+      "size_mb": 0.323762,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.9507920844480395
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.5788750499486923
+        },
+        "biotite": {
+          "ms": 2.9272909741848707
+        },
+        "python-mmcif": {
+          "ms": 14.687833026982844
+        },
+        "ciftools": {
+          "ms": 49.516540952026844
+        }
+      },
+      "atoms": 2552
+    },
+    "3EKL": {
+      "group": "sample",
+      "size_mb": 0.347488,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.7375409845262766
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.6222090236842632
+        },
+        "biotite": {
+          "ms": 2.9323339695110917
+        },
+        "python-mmcif": {
+          "ms": 16.552292043343186
+        },
+        "ciftools": {
+          "ms": 61.12370896153152
+        }
+      },
+      "atoms": 3246
+    },
+    "3K6R": {
+      "group": "sample",
+      "size_mb": 0.291815,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.893541008234024
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.651166985742748
+        },
+        "biotite": {
+          "ms": 2.7299580397084355
+        },
+        "python-mmcif": {
+          "ms": 12.45816599112004
+        },
+        "ciftools": {
+          "ms": 25.49324999563396
+        }
+      },
+      "atoms": 2209
+    },
+    "3KV5": {
+      "group": "sample",
+      "size_mb": 0.537479,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.2625000458210707
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.1025419011712074
+        },
+        "biotite": {
+          "ms": 3.3054579980671406
+        },
+        "python-mmcif": {
+          "ms": 29.479124932549894
+        },
+        "ciftools": {
+          "ms": 139.6274579456076
+        }
+      },
+      "atoms": 7456
+    },
+    "3O3L": {
+      "group": "sample",
+      "size_mb": 0.45408,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.1041670590639114
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.9606668977066875
+        },
+        "biotite": {
+          "ms": 3.008374944329262
+        },
+        "python-mmcif": {
+          "ms": 24.624999961815774
+        },
+        "ciftools": {
+          "ms": 114.67404197901487
+        }
+      },
+      "atoms": 6215
+    },
+    "4EQC": {
+      "group": "sample",
+      "size_mb": 0.310119,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.68287502694875
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.678791992366314
+        },
+        "biotite": {
+          "ms": 2.7194999856874347
+        },
+        "python-mmcif": {
+          "ms": 14.262625016272068
+        },
+        "ciftools": {
+          "ms": 48.28166600782424
+        }
+      },
+      "atoms": 2630
+    },
+    "4JS1": {
+      "group": "sample",
+      "size_mb": 0.480451,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.925500040873885
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.9634999809786677
+        },
+        "biotite": {
+          "ms": 3.0346669955179095
+        },
+        "python-mmcif": {
+          "ms": 20.6997919594869
+        },
+        "ciftools": {
+          "ms": 34.6972499974072
+        }
+      },
+      "atoms": 2768
+    },
+    "4M4F": {
+      "group": "sample",
+      "size_mb": 0.261515,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.5467080995440483
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.758249989710748
+        },
+        "biotite": {
+          "ms": 2.686833031475544
+        },
+        "python-mmcif": {
+          "ms": 10.049541015177965
+        },
+        "ciftools": {
+          "ms": 10.560958995483816
+        }
+      },
+      "atoms": 860
+    },
+    "4NAS": {
+      "group": "sample",
+      "size_mb": 1.435039,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.508625017479062
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.55691700335592
+        },
+        "biotite": {
+          "ms": 4.338124999776483
+        },
+        "python-mmcif": {
+          "ms": 71.24324992764741
+        },
+        "ciftools": {
+          "ms": 235.63762509729713
+        }
+      },
+      "atoms": 12421
+    },
+    "4QPA": {
+      "group": "sample",
+      "size_mb": 0.761124,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.221333958208561
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.1449999660253525
+        },
+        "biotite": {
+          "ms": 3.3823749981820583
+        },
+        "python-mmcif": {
+          "ms": 34.48812500573695
+        },
+        "ciftools": {
+          "ms": 67.91550002526492
+        }
+      },
+      "atoms": 5594
+    },
+    "4YSM": {
+      "group": "sample",
+      "size_mb": 1.022992,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.574415972456336
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.374416079372168
+        },
+        "biotite": {
+          "ms": 4.300708998925984
+        },
+        "python-mmcif": {
+          "ms": 49.25683396868408
+        },
+        "ciftools": {
+          "ms": 91.67837502900511
+        }
+      },
+      "atoms": 7528
+    },
+    "4ZC9": {
+      "group": "sample",
+      "size_mb": 0.34241,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.426333026960492
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.505708020180464
+        },
+        "biotite": {
+          "ms": 2.6261250022798777
+        },
+        "python-mmcif": {
+          "ms": 14.500166988000274
+        },
+        "ciftools": {
+          "ms": 46.0973751032725
+        }
+      },
+      "atoms": 2378
+    },
+    "5BP8": {
+      "group": "sample",
+      "size_mb": 0.678896,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.107083892449737
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.5200000274926424
+        },
+        "biotite": {
+          "ms": 3.765458008274436
+        },
+        "python-mmcif": {
+          "ms": 29.901167028583586
+        },
+        "ciftools": {
+          "ms": 80.13408293481916
+        }
+      },
+      "atoms": 4396
+    },
+    "5GRR": {
+      "group": "sample",
+      "size_mb": 0.547228,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.561875084415078
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.602040931582451
+        },
+        "biotite": {
+          "ms": 3.577332943677902
+        },
+        "python-mmcif": {
+          "ms": 23.586332914419472
+        },
+        "ciftools": {
+          "ms": 58.034082991071045
+        }
+      },
+      "atoms": 3080
+    },
+    "5LNI": {
+      "group": "sample",
+      "size_mb": 0.708112,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.899666015058756
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.4974999725818634
+        },
+        "biotite": {
+          "ms": 3.769999952055514
+        },
+        "python-mmcif": {
+          "ms": 32.17549994587898
+        },
+        "ciftools": {
+          "ms": 131.61541696172208
+        }
+      },
+      "atoms": 6669
+    },
+    "5LVA": {
+      "group": "sample",
+      "size_mb": 0.332535,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.964499988593161
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.926749992184341
+        },
+        "biotite": {
+          "ms": 2.898041973821819
+        },
+        "python-mmcif": {
+          "ms": 15.076500014401972
+        },
+        "ciftools": {
+          "ms": 56.58087495248765
+        }
+      },
+      "atoms": 2967
+    },
+    "5OX9": {
+      "group": "sample",
+      "size_mb": 0.442311,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.233207971788943
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.304457990452647
+        },
+        "biotite": {
+          "ms": 3.116625011898577
+        },
+        "python-mmcif": {
+          "ms": 17.317999969236553
+        },
+        "ciftools": {
+          "ms": 29.36387504450977
+        }
+      },
+      "atoms": 2053
+    },
+    "5P02": {
+      "group": "sample",
+      "size_mb": 0.536562,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.831166028045118
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.6134999934583902
+        },
+        "biotite": {
+          "ms": 2.938041929155588
+        },
+        "python-mmcif": {
+          "ms": 23.91754207201302
+        },
+        "ciftools": {
+          "ms": 55.95299997366965
+        }
+      },
+      "atoms": 4814
+    },
+    "5PIR": {
+      "group": "sample",
+      "size_mb": 0.379852,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.0281669460237026
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.078790963627398
+        },
+        "biotite": {
+          "ms": 3.1133750453591347
+        },
+        "python-mmcif": {
+          "ms": 17.9601670242846
+        },
+        "ciftools": {
+          "ms": 64.05133404769003
+        }
+      },
+      "atoms": 3384
+    },
+    "5SG2": {
+      "group": "sample",
+      "size_mb": 0.68624,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.8656670367345214
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.014375037513673
+        },
+        "biotite": {
+          "ms": 3.891041036695242
+        },
+        "python-mmcif": {
+          "ms": 38.02112501580268
+        },
+        "ciftools": {
+          "ms": 196.90854102373123
+        }
+      },
+      "atoms": 10602
+    },
+    "5TJ9": {
+      "group": "sample",
+      "size_mb": 1.819285,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.683709004893899
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.691208014264703
+        },
+        "biotite": {
+          "ms": 4.9749999307096004
+        },
+        "python-mmcif": {
+          "ms": 88.11016601976007
+        },
+        "ciftools": {
+          "ms": 306.272582965903
+        }
+      },
+      "atoms": 16457
+    },
+    "6BRR": {
+      "group": "sample",
+      "size_mb": 1.078917,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.192000022158027
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.4357499573379755
+        },
+        "biotite": {
+          "ms": 4.354749922640622
+        },
+        "python-mmcif": {
+          "ms": 50.07420794572681
+        },
+        "ciftools": {
+          "ms": 98.97654200904071
+        }
+      },
+      "atoms": 8254
+    },
+    "6BXM": {
+      "group": "sample",
+      "size_mb": 0.494205,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.8536250358447433
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.942208015359938
+        },
+        "biotite": {
+          "ms": 3.730583004653454
+        },
+        "python-mmcif": {
+          "ms": 24.457041989080608
+        },
+        "ciftools": {
+          "ms": 97.62866701930761
+        }
+      },
+      "atoms": 5063
+    },
+    "6CZW": {
+      "group": "sample",
+      "size_mb": 0.307218,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.031000029295683
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.955666044726968
+        },
+        "biotite": {
+          "ms": 3.001083037815988
+        },
+        "python-mmcif": {
+          "ms": 12.883375049568713
+        },
+        "ciftools": {
+          "ms": 22.59295794647187
+        }
+      },
+      "atoms": 1893
+    },
+    "6DWC": {
+      "group": "sample",
+      "size_mb": 0.570587,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.6608329974114895
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.4853750839829445
+        },
+        "biotite": {
+          "ms": 3.7472089752554893
+        },
+        "python-mmcif": {
+          "ms": 29.758332995697856
+        },
+        "ciftools": {
+          "ms": 137.19237491022795
+        }
+      },
+      "atoms": 7299
+    },
+    "6EVY": {
+      "group": "sample",
+      "size_mb": 2.070744,
+      "readers": {
+        "open-bcif": {
+          "ms": 6.324124988168478
+        },
+        "open-bcif (1 thread)": {
+          "ms": 7.721500005573034
+        },
+        "biotite": {
+          "ms": 7.287416025064886
+        },
+        "python-mmcif": {
+          "ms": 126.3671659398824
+        },
+        "ciftools": {
+          "ms": 579.5725419884548
+        }
+      },
+      "atoms": 40890
+    },
+    "6KQL": {
+      "group": "sample",
+      "size_mb": 1.636918,
+      "readers": {
+        "open-bcif": {
+          "ms": 6.455958937294781
+        },
+        "open-bcif (1 thread)": {
+          "ms": 6.762542063370347
+        },
+        "biotite": {
+          "ms": 6.4786659786477685
+        },
+        "python-mmcif": {
+          "ms": 93.455541995354
+        },
+        "ciftools": {
+          "ms": 406.2109579099342
+        }
+      },
+      "atoms": 28900
+    },
+    "6LDN": {
+      "group": "sample",
+      "size_mb": 0.544888,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.5722090397030115
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.5073329927399755
+        },
+        "biotite": {
+          "ms": 3.361959010362625
+        },
+        "python-mmcif": {
+          "ms": 22.952375002205372
+        },
+        "ciftools": {
+          "ms": 35.046332981437445
+        }
+      },
+      "atoms": 2997
+    },
+    "6NQ2": {
+      "group": "sample",
+      "size_mb": 0.657677,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.635082975961268
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.818957949988544
+        },
+        "biotite": {
+          "ms": 3.9458329556509852
+        },
+        "python-mmcif": {
+          "ms": 35.879041999578476
+        },
+        "ciftools": {
+          "ms": 120.79920899122953
+        }
+      },
+      "atoms": 10140
+    },
+    "6OSI": {
+      "group": "sample",
+      "size_mb": 30.03048,
+      "readers": {
+        "open-bcif": {
+          "ms": 40.22262501530349
+        },
+        "open-bcif (1 thread)": {
+          "ms": 44.86174997873604
+        },
+        "biotite": {
+          "ms": 41.681749979034066
+        },
+        "python-mmcif": {
+          "ms": 1783.6437079822645
+        },
+        "ciftools": {
+          "ms": 4860.48849998042
+        }
+      },
+      "atoms": 291185
+    },
+    "6Q0C": {
+      "group": "sample",
+      "size_mb": 0.586302,
+      "readers": {
+        "open-bcif": {
+          "ms": 5.29804197140038
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.4401249615475535
+        },
+        "biotite": {
+          "ms": 4.9316249787807465
+        },
+        "python-mmcif": {
+          "ms": 26.609124965034425
+        },
+        "ciftools": {
+          "ms": 98.32954208832234
+        }
+      },
+      "atoms": 6137
+    },
+    "6Z02": {
+      "group": "sample",
+      "size_mb": 0.663688,
+      "readers": {
+        "open-bcif": {
+          "ms": 5.0391670083627105
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.89129195921123
+        },
+        "biotite": {
+          "ms": 5.380791029892862
+        },
+        "python-mmcif": {
+          "ms": 36.4512080559507
+        },
+        "ciftools": {
+          "ms": 147.0982499886304
+        }
+      },
+      "atoms": 7930
+    },
+    "7C4H": {
+      "group": "sample",
+      "size_mb": 0.642339,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.8761249743402004
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.6751669831573963
+        },
+        "biotite": {
+          "ms": 3.545125015079975
+        },
+        "python-mmcif": {
+          "ms": 27.37762499600649
+        },
+        "ciftools": {
+          "ms": 74.37074999324977
+        }
+      },
+      "atoms": 4045
+    },
+    "7G5O": {
+      "group": "sample",
+      "size_mb": 0.581652,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.1662080911919475
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.26891609095037
+        },
+        "biotite": {
+          "ms": 3.6065829917788506
+        },
+        "python-mmcif": {
+          "ms": 30.99625010509044
+        },
+        "ciftools": {
+          "ms": 136.21383300051093
+        }
+      },
+      "atoms": 7341
+    },
+    "7HHR": {
+      "group": "sample",
+      "size_mb": 0.279502,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.5051659904420376
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.179458038881421
+        },
+        "biotite": {
+          "ms": 2.765374956652522
+        },
+        "python-mmcif": {
+          "ms": 12.759167002514005
+        },
+        "ciftools": {
+          "ms": 43.90045895706862
+        }
+      },
+      "atoms": 2444
+    },
+    "7JMK": {
+      "group": "sample",
+      "size_mb": 1.723962,
+      "readers": {
+        "open-bcif": {
+          "ms": 5.994749953970313
+        },
+        "open-bcif (1 thread)": {
+          "ms": 6.12591695971787
+        },
+        "biotite": {
+          "ms": 6.561708985827863
+        },
+        "python-mmcif": {
+          "ms": 82.11083302740008
+        },
+        "ciftools": {
+          "ms": 218.45233300700784
+        }
+      },
+      "atoms": 20236
+    },
+    "7LWR": {
+      "group": "sample",
+      "size_mb": 0.344796,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.8296669479459524
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.657540957443416
+        },
+        "biotite": {
+          "ms": 3.2786669908091426
+        },
+        "python-mmcif": {
+          "ms": 15.02425002399832
+        },
+        "ciftools": {
+          "ms": 34.56829104106873
+        }
+      },
+      "atoms": 3480
+    },
+    "7MHH": {
+      "group": "sample",
+      "size_mb": 0.460551,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.133500042371452
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.8499580696225166
+        },
+        "biotite": {
+          "ms": 4.209207952953875
+        },
+        "python-mmcif": {
+          "ms": 19.69270803965628
+        },
+        "ciftools": {
+          "ms": 51.13683396484703
+        }
+      },
+      "atoms": 4832
+    },
+    "7P5G": {
+      "group": "sample",
+      "size_mb": 0.721065,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.6984579637646675
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.2487499993294477
+        },
+        "biotite": {
+          "ms": 4.919582977890968
+        },
+        "python-mmcif": {
+          "ms": 34.640958067029715
+        },
+        "ciftools": {
+          "ms": 133.03383300080895
+        }
+      },
+      "atoms": 13946
+    },
+    "7YC0": {
+      "group": "sample",
+      "size_mb": 0.593737,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.485375015065074
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.5698330029845238
+        },
+        "biotite": {
+          "ms": 3.6156250862404704
+        },
+        "python-mmcif": {
+          "ms": 30.79345903825015
+        },
+        "ciftools": {
+          "ms": 120.83029199857265
+        }
+      },
+      "atoms": 8077
+    },
+    "7YRB": {
+      "group": "sample",
+      "size_mb": 0.287937,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.9564580181613564
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.131208010017872
+        },
+        "biotite": {
+          "ms": 2.989834058098495
+        },
+        "python-mmcif": {
+          "ms": 10.751041932962835
+        },
+        "ciftools": {
+          "ms": 14.71712498459965
+        }
+      },
+      "atoms": 1283
+    },
+    "7Z1R": {
+      "group": "sample",
+      "size_mb": 0.410777,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.2669580541551113
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.3262090291827917
+        },
+        "biotite": {
+          "ms": 3.2375419978052378
+        },
+        "python-mmcif": {
+          "ms": 16.016250010579824
+        },
+        "ciftools": {
+          "ms": 20.948749966919422
+        }
+      },
+      "atoms": 1708
+    },
+    "8AF6": {
+      "group": "sample",
+      "size_mb": 0.388185,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.143707988783717
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.984625054523349
+        },
+        "biotite": {
+          "ms": 3.5785840591415763
+        },
+        "python-mmcif": {
+          "ms": 16.405832953751087
+        },
+        "ciftools": {
+          "ms": 50.67362496629357
+        }
+      },
+      "atoms": 3312
+    },
+    "8AH6": {
+      "group": "sample",
+      "size_mb": 0.358512,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.0467500910162926
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.0069579370319843
+        },
+        "biotite": {
+          "ms": 3.0475000385195017
+        },
+        "python-mmcif": {
+          "ms": 15.187666984274983
+        },
+        "ciftools": {
+          "ms": 40.414500050246716
+        }
+      },
+      "atoms": 3335
+    },
+    "8EHA": {
+      "group": "sample",
+      "size_mb": 1.501701,
+      "readers": {
+        "open-bcif": {
+          "ms": 7.031374960206449
+        },
+        "open-bcif (1 thread)": {
+          "ms": 8.807166013866663
+        },
+        "biotite": {
+          "ms": 7.590749999508262
+        },
+        "python-mmcif": {
+          "ms": 88.0644170101732
+        },
+        "ciftools": {
+          "ms": 312.34637508168817
+        }
+      },
+      "atoms": 26250
+    },
+    "8ID2": {
+      "group": "sample",
+      "size_mb": 0.542528,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.6387089639902115
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.4579159691929817
+        },
+        "biotite": {
+          "ms": 3.71358310803771
+        },
+        "python-mmcif": {
+          "ms": 21.91074995789677
+        },
+        "ciftools": {
+          "ms": 29.27287493366748
+        }
+      },
+      "atoms": 2540
+    },
+    "8IOI": {
+      "group": "sample",
+      "size_mb": 0.349867,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.2512081088498235
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.124999930150807
+        },
+        "biotite": {
+          "ms": 3.101833048276603
+        },
+        "python-mmcif": {
+          "ms": 15.48370800446719
+        },
+        "ciftools": {
+          "ms": 35.53741704672575
+        }
+      },
+      "atoms": 2755
+    },
+    "8JFD": {
+      "group": "sample",
+      "size_mb": 0.680547,
+      "readers": {
+        "open-bcif": {
+          "ms": 5.40670903865248
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.43462491966784
+        },
+        "biotite": {
+          "ms": 5.83895796444267
+        },
+        "python-mmcif": {
+          "ms": 36.71216603834182
+        },
+        "ciftools": {
+          "ms": 172.0606250455603
+        }
+      },
+      "atoms": 9583
+    },
+    "8OR8": {
+      "group": "sample",
+      "size_mb": 1.145293,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.398791934363544
+        },
+        "open-bcif (1 thread)": {
+          "ms": 6.3810000428929925
+        },
+        "biotite": {
+          "ms": 5.278249969705939
+        },
+        "python-mmcif": {
+          "ms": 57.4013750301674
+        },
+        "ciftools": {
+          "ms": 227.87604096811265
+        }
+      },
+      "atoms": 22200
+    },
+    "8OWC": {
+      "group": "sample",
+      "size_mb": 0.409867,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.4901249455288053
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.6121660377830267
+        },
+        "biotite": {
+          "ms": 3.5009579733014107
+        },
+        "python-mmcif": {
+          "ms": 16.389042022638023
+        },
+        "ciftools": {
+          "ms": 38.06795901618898
+        }
+      },
+      "atoms": 2195
+    },
+    "8QGT": {
+      "group": "sample",
+      "size_mb": 0.73675,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.700374905951321
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.829082939773798
+        },
+        "biotite": {
+          "ms": 5.043292068876326
+        },
+        "python-mmcif": {
+          "ms": 41.34312504902482
+        },
+        "ciftools": {
+          "ms": 127.05137499142438
+        }
+      },
+      "atoms": 10635
+    },
+    "8S1K": {
+      "group": "sample",
+      "size_mb": 0.466747,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.162250039167702
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.1640829984098673
+        },
+        "biotite": {
+          "ms": 3.707334049977362
+        },
+        "python-mmcif": {
+          "ms": 18.020041985437274
+        },
+        "ciftools": {
+          "ms": 44.93554204236716
+        }
+      },
+      "atoms": 2302
+    },
+    "8SKF": {
+      "group": "sample",
+      "size_mb": 1.081113,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.915875033475459
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.401749931275845
+        },
+        "biotite": {
+          "ms": 5.235832999460399
+        },
+        "python-mmcif": {
+          "ms": 49.647499923594296
+        },
+        "ciftools": {
+          "ms": 163.30250003375113
+        }
+      },
+      "atoms": 8637
+    },
+    "8UFQ": {
+      "group": "sample",
+      "size_mb": 1.712519,
+      "readers": {
+        "open-bcif": {
+          "ms": 5.903458106331527
+        },
+        "open-bcif (1 thread)": {
+          "ms": 5.519625032320619
+        },
+        "biotite": {
+          "ms": 6.473333924077451
+        },
+        "python-mmcif": {
+          "ms": 82.40595809184015
+        },
+        "ciftools": {
+          "ms": 273.9447500789538
+        }
+      },
+      "atoms": 15162
+    },
+    "8VMT": {
+      "group": "sample",
+      "size_mb": 0.469246,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.806082997471094
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.573667025193572
+        },
+        "biotite": {
+          "ms": 4.014333942905068
+        },
+        "python-mmcif": {
+          "ms": 21.555625018663704
+        },
+        "ciftools": {
+          "ms": 70.5311669735238
+        }
+      },
+      "atoms": 3838
+    },
+    "8ZN1": {
+      "group": "sample",
+      "size_mb": 0.743477,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.519666894339025
+        },
+        "open-bcif (1 thread)": {
+          "ms": 5.114041967317462
+        },
+        "biotite": {
+          "ms": 5.915582994930446
+        },
+        "python-mmcif": {
+          "ms": 40.52979196421802
+        },
+        "ciftools": {
+          "ms": 221.3833749992773
+        }
+      },
+      "atoms": 11197
+    },
+    "9BIH": {
+      "group": "sample",
+      "size_mb": 1.02108,
+      "readers": {
+        "open-bcif": {
+          "ms": 5.187458009459078
+        },
+        "open-bcif (1 thread)": {
+          "ms": 7.349792052991688
+        },
+        "biotite": {
+          "ms": 5.483292043209076
+        },
+        "python-mmcif": {
+          "ms": 53.990500047802925
+        },
+        "ciftools": {
+          "ms": 208.51979206781834
+        }
+      },
+      "atoms": 17576
+    },
+    "9D8J": {
+      "group": "sample",
+      "size_mb": 1.512808,
+      "readers": {
+        "open-bcif": {
+          "ms": 6.05175003875047
+        },
+        "open-bcif (1 thread)": {
+          "ms": 8.023542002774775
+        },
+        "biotite": {
+          "ms": 6.803792086429894
+        },
+        "python-mmcif": {
+          "ms": 87.7652089111507
+        },
+        "ciftools": {
+          "ms": 401.49608300998807
+        }
+      },
+      "atoms": 27666
+    },
+    "9DIY": {
+      "group": "sample",
+      "size_mb": 0.652006,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.82999999076128
+        },
+        "open-bcif (1 thread)": {
+          "ms": 6.186707993037999
+        },
+        "biotite": {
+          "ms": 5.590499960817397
+        },
+        "python-mmcif": {
+          "ms": 33.464667038060725
+        },
+        "ciftools": {
+          "ms": 107.73062496446073
+        }
+      },
+      "atoms": 9026
+    },
+    "9DMD": {
+      "group": "sample",
+      "size_mb": 0.764551,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.69262502156198
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.6122919991612434
+        },
+        "biotite": {
+          "ms": 4.040834028273821
+        },
+        "python-mmcif": {
+          "ms": 32.522791996598244
+        },
+        "ciftools": {
+          "ms": 65.67195802927017
+        }
+      },
+      "atoms": 5298
+    },
+    "9DW2": {
+      "group": "sample",
+      "size_mb": 0.280749,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.8384170727804303
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.525791060179472
+        },
+        "biotite": {
+          "ms": 3.183000022545457
+        },
+        "python-mmcif": {
+          "ms": 11.38891710434109
+        },
+        "ciftools": {
+          "ms": 25.52362496498972
+        }
+      },
+      "atoms": 2093
+    },
+    "9F3N": {
+      "group": "sample",
+      "size_mb": 1.336482,
+      "readers": {
+        "open-bcif": {
+          "ms": 5.491959047503769
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.696917021647096
+        },
+        "biotite": {
+          "ms": 5.779542028903961
+        },
+        "python-mmcif": {
+          "ms": 65.51783299073577
+        },
+        "ciftools": {
+          "ms": 161.64462501183152
+        }
+      },
+      "atoms": 15011
+    },
+    "9HHO": {
+      "group": "sample",
+      "size_mb": 1.566115,
+      "readers": {
+        "open-bcif": {
+          "ms": 7.137417094781995
+        },
+        "open-bcif (1 thread)": {
+          "ms": 6.581249996088445
+        },
+        "biotite": {
+          "ms": 6.849291967228055
+        },
+        "python-mmcif": {
+          "ms": 82.67612499184906
+        },
+        "ciftools": {
+          "ms": 306.53404199983925
+        }
+      },
+      "atoms": 32140
+    },
+    "9IQE": {
+      "group": "sample",
+      "size_mb": 0.596081,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.838749951682985
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.6806249991059303
+        },
+        "biotite": {
+          "ms": 3.76587500795722
+        },
+        "python-mmcif": {
+          "ms": 31.639333930797875
+        },
+        "ciftools": {
+          "ms": 112.84558300394565
+        }
+      },
+      "atoms": 9118
+    },
+    "9J0A": {
+      "group": "sample",
+      "size_mb": 1.012739,
+      "readers": {
+        "open-bcif": {
+          "ms": 5.3117499919608235
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.902834072709084
+        },
+        "biotite": {
+          "ms": 5.804666900075972
+        },
+        "python-mmcif": {
+          "ms": 58.40370792429894
+        },
+        "ciftools": {
+          "ms": 202.43916695471853
+        }
+      },
+      "atoms": 16806
+    },
+    "9N6A": {
+      "group": "sample",
+      "size_mb": 0.348643,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.0703750671818852
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.7270829305052757
+        },
+        "biotite": {
+          "ms": 3.4912920091301203
+        },
+        "python-mmcif": {
+          "ms": 16.109249903820455
+        },
+        "ciftools": {
+          "ms": 31.866917037405074
+        }
+      },
+      "atoms": 2765
+    },
+    "9NA4": {
+      "group": "sample",
+      "size_mb": 1.183942,
+      "readers": {
+        "open-bcif": {
+          "ms": 5.80120796803385
+        },
+        "open-bcif (1 thread)": {
+          "ms": 6.689209025353193
+        },
+        "biotite": {
+          "ms": 5.825166939757764
+        },
+        "python-mmcif": {
+          "ms": 53.83554194122553
+        },
+        "ciftools": {
+          "ms": 176.4441670384258
+        }
+      },
+      "atoms": 9260
+    },
+    "9NAT": {
+      "group": "sample",
+      "size_mb": 0.326511,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.288209089078009
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.8827079804614186
+        },
+        "biotite": {
+          "ms": 3.079832997173071
+        },
+        "python-mmcif": {
+          "ms": 13.77383409999311
+        },
+        "ciftools": {
+          "ms": 40.24062503594905
+        }
+      },
+      "atoms": 2005
+    },
+    "9OMS": {
+      "group": "sample",
+      "size_mb": 0.660791,
+      "readers": {
+        "open-bcif": {
+          "ms": 5.275583011098206
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.8250830257311463
+        },
+        "biotite": {
+          "ms": 4.808833007700741
+        },
+        "python-mmcif": {
+          "ms": 34.45704106707126
+        },
+        "ciftools": {
+          "ms": 167.00837505050004
+        }
+      },
+      "atoms": 8969
+    },
+    "9QBA": {
+      "group": "sample",
+      "size_mb": 0.389133,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.1744580483064055
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.0482079600915313
+        },
+        "biotite": {
+          "ms": 3.0762500828132033
+        },
+        "python-mmcif": {
+          "ms": 15.52779192570597
+        },
+        "ciftools": {
+          "ms": 19.303000066429377
+        }
+      },
+      "atoms": 1584
+    },
+    "9S2D": {
+      "group": "sample",
+      "size_mb": 0.364287,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.3199589233845472
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.997000003233552
+        },
+        "biotite": {
+          "ms": 3.2045419793576
+        },
+        "python-mmcif": {
+          "ms": 15.356665942817926
+        },
+        "ciftools": {
+          "ms": 35.42212501633912
+        }
+      },
+      "atoms": 2786
+    },
+    "9SG7": {
+      "group": "sample",
+      "size_mb": 0.667441,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.461333039216697
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.572207991965115
+        },
+        "biotite": {
+          "ms": 4.011000040918589
+        },
+        "python-mmcif": {
+          "ms": 30.361499986611307
+        },
+        "ciftools": {
+          "ms": 84.47158290073276
+        }
+      },
+      "atoms": 4231
+    },
+    "9SQ9": {
+      "group": "sample",
+      "size_mb": 0.775108,
+      "readers": {
+        "open-bcif": {
+          "ms": 5.5097079603001475
+        },
+        "open-bcif (1 thread)": {
+          "ms": 5.044333986006677
+        },
+        "biotite": {
+          "ms": 6.463375058956444
+        },
+        "python-mmcif": {
+          "ms": 41.97583405766636
+        },
+        "ciftools": {
+          "ms": 204.15025006514043
+        }
+      },
+      "atoms": 10898
+    },
+    "9SSA": {
+      "group": "sample",
+      "size_mb": 0.790834,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.922166932374239
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.2420829413458705
+        },
+        "biotite": {
+          "ms": 4.541124915704131
+        },
+        "python-mmcif": {
+          "ms": 35.916666965931654
+        },
+        "ciftools": {
+          "ms": 105.0252920249477
+        }
+      },
+      "atoms": 5170
+    },
+    "9W28": {
+      "group": "sample",
+      "size_mb": 0.387843,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.2404169905930758
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.140541026368737
+        },
+        "biotite": {
+          "ms": 3.0154999112710357
+        },
+        "python-mmcif": {
+          "ms": 14.950582990422845
+        },
+        "ciftools": {
+          "ms": 19.352082978002727
+        }
+      },
+      "atoms": 1542
+    },
+    "9WR1": {
+      "group": "sample",
+      "size_mb": 0.895452,
+      "readers": {
+        "open-bcif": {
+          "ms": 5.02687506377697
+        },
+        "open-bcif (1 thread)": {
+          "ms": 4.910459043458104
+        },
+        "biotite": {
+          "ms": 6.008333992213011
+        },
+        "python-mmcif": {
+          "ms": 48.99358400143683
+        },
+        "ciftools": {
+          "ms": 272.0642080530524
+        }
+      },
+      "atoms": 14642
+    },
+    "9WRU": {
+      "group": "sample",
+      "size_mb": 0.325249,
+      "readers": {
+        "open-bcif": {
+          "ms": 3.5960839595645666
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.3173339907079935
+        },
+        "biotite": {
+          "ms": 3.2509169541299343
+        },
+        "python-mmcif": {
+          "ms": 12.694332981482148
+        },
+        "ciftools": {
+          "ms": 19.423625082708895
+        }
+      },
+      "atoms": 1485
+    },
+    "9YM7": {
+      "group": "sample",
+      "size_mb": 0.387915,
+      "readers": {
+        "open-bcif": {
+          "ms": 2.574541955254972
+        },
+        "open-bcif (1 thread)": {
+          "ms": 2.3653749376535416
+        },
+        "biotite": {
+          "ms": 2.9290419770404696
+        },
+        "python-mmcif": {
+          "ms": 17.47037493623793
+        },
+        "ciftools": {
+          "ms": 58.33033402450383
+        }
+      },
+      "atoms": 5840
+    },
+    "9Z00": {
+      "group": "sample",
+      "size_mb": 0.552809,
+      "readers": {
+        "open-bcif": {
+          "ms": 4.8157499404624104
+        },
+        "open-bcif (1 thread)": {
+          "ms": 3.949166974052787
+        },
+        "biotite": {
+          "ms": 4.143208032473922
+        },
+        "python-mmcif": {
+          "ms": 27.342332992702723
+        },
+        "ciftools": {
+          "ms": 98.39220903813839
+        }
+      },
+      "atoms": 6776
+    },
+    "1AON": {
+      "group": "large",
+      "size_mb": 2.916219,
+      "readers": {
+        "open-bcif": {
+          "ms": 9.391625062562525,
+          "peak_mb": 28.442624
+        },
+        "open-bcif (1 thread)": {
+          "ms": 11.194290942512453,
+          "peak_mb": 14.041088
+        },
+        "biotite": {
+          "ms": 11.024624924175441,
+          "peak_mb": 13.811712
+        },
+        "python-mmcif": {
+          "ms": 187.07600003108382,
+          "peak_mb": 62.570496
+        },
+        "ciftools": {
+          "ms": 710.194000042975,
+          "peak_mb": 17.44896
+        }
+      },
+      "atoms": 58870
+    },
+    "4V6X": {
+      "group": "large",
+      "size_mb": 12.33935,
+      "readers": {
+        "open-bcif": {
+          "ms": 29.464750085026026,
+          "peak_mb": 113.491968
+        },
+        "open-bcif (1 thread)": {
+          "ms": 31.180207966826856,
+          "peak_mb": 57.294848
+        },
+        "biotite": {
+          "ms": 37.12358290795237,
+          "peak_mb": 63.750144
+        },
+        "python-mmcif": {
+          "ms": 908.0050839111209,
+          "peak_mb": 261.308416
+        },
+        "ciftools": {
+          "ms": 2946.782499901019,
+          "peak_mb": 70.565888
+        }
+      },
+      "atoms": 237685
+    },
+    "3J3Q": {
+      "group": "large",
+      "size_mb": 113.322354,
+      "readers": {
+        "open-bcif": {
+          "ms": 246.3537500007078,
+          "peak_mb": 692.011008
+        },
+        "open-bcif (1 thread)": {
+          "ms": 349.57308403681964,
+          "peak_mb": 585.662464
+        },
+        "biotite": {
+          "ms": 329.05554200988263,
+          "peak_mb": 608.944128
+        },
+        "python-mmcif": {
+          "skipped": "file over 50 MB"
+        },
+        "ciftools": {
+          "ms": 29055.782124982215,
+          "peak_mb": 599.310336
+        }
+      },
+      "atoms": 2440800
+    }
+  },
+  "environments": {
+    "open-bcif": {
+      "python": "3.12.10",
+      "numpy": "2.5.5"
+    },
+    "open-bcif (1 thread)": {
+      "python": "3.12.10",
+      "numpy": "2.5.5"
+    },
+    "biotite": {
+      "python": "3.12.10",
+      "numpy": "2.5.5"
+    },
+    "python-mmcif": {
+      "python": "3.12.10",
+      "numpy": "2.5.5"
+    },
+    "ciftools": {
+      "python": "3.12.10",
+      "numpy": "1.26.4"
+    }
+  }
+}

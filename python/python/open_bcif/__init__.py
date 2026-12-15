@@ -182,16 +182,19 @@ class Category:
         """Decode a column, including its mask."""
         if name not in self.columns:
             raise KeyError(name)
-        kind, values, mask = self._raw.decode(self._block, self._index, name)
-        if kind == "int":
-            array = np.frombuffer(values, dtype=np.int64)
-        elif kind == "float":
-            array = np.frombuffer(values, dtype=np.float64)
-        else:
-            array = np.empty(len(values), dtype=object)
-            array[:] = values
-        mask_array = None if mask is None else np.frombuffer(mask, dtype=np.uint8)
-        return Column(name, array, mask_array)
+        return _make_column(name, *self._raw.decode(self._block, self._index, name))
+
+    def decode_columns(self, names: Iterable[str] | None = None) -> dict[str, Column]:
+        """Decode several columns (default: all) at once, in parallel.
+
+        For large categories this is faster than calling :meth:`column` in a loop.
+        """
+        names = list(self.columns if names is None else names)
+        for name in names:
+            if name not in self.columns:
+                raise KeyError(name)
+        decoded = self._raw.decode_many(self._block, self._index, names)
+        return {name: _make_column(name, *d) for name, d in zip(names, decoded)}
 
     def __getitem__(self, name: str) -> np.ndarray:
         return self.column(name).values
@@ -207,7 +210,7 @@ class Category:
 
     def to_dict(self) -> dict[str, np.ndarray]:
         """All columns as ``{name: numpy array}``, without masks."""
-        return {name: self[name] for name in self.columns}
+        return {name: c.values for name, c in self.decode_columns().items()}
 
     def to_pandas(self) -> pandas.DataFrame:
         """All columns as a pandas DataFrame, with ``.`` and ``?`` as missing values.
@@ -218,8 +221,7 @@ class Category:
         import pandas as pd
 
         data = {}
-        for name in self.columns:
-            column = self.column(name)
+        for name, column in self.decode_columns().items():
             values = column.values
             if column.mask is None or not column.mask.any():
                 data[name] = values
@@ -240,6 +242,22 @@ class Category:
             f"<open_bcif.Category {self.name!r} rows={self.row_count} "
             f"columns={len(self.columns)}>"
         )
+
+
+def _make_column(name: str, kind: str, values: Any, mask: bytes | None) -> Column:
+    """Build a Column from the extension's ``(kind, values, mask)`` tuple."""
+    if kind == "int":
+        array = np.frombuffer(values, dtype=np.int64)
+    elif kind == "float":
+        array = np.frombuffer(values, dtype=np.float64)
+    else:
+        # Strings arrive as BinaryCIF's table of distinct values plus row indices.
+        strings, indices = values
+        table = np.empty(len(strings), dtype=object)
+        table[:] = strings
+        array = table[np.frombuffer(indices, dtype=np.uint32)]
+    mask_array = None if mask is None else np.frombuffer(mask, dtype=np.uint8)
+    return Column(name, array, mask_array)
 
 
 class Column:

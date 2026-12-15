@@ -14,3 +14,4 @@ crate-type = ["cdylib"]
 open-bcif = { path = ".." }
 anyhow = "1.0"
 pyo3 = { version = "0.30", features = ["abi3-py39"] }
+rayon = "1"
