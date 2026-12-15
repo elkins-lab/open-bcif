@@ -185,7 +185,7 @@
 <p>The easiest way to install is via <code>cargo</code>:</p>
 <pre><code class="language-bash">cargo install open-bcif
 </code></pre>
-<p>Alternatively, you can download pre-built binaries from the <a href="https://github.com/elkins/open-bcif/releases">Releases</a> page.</p>
+<p>Alternatively, you can download pre-built binaries from the <a href="https://github.com/elkins-lab/open-bcif/releases">Releases</a> page.</p>
 <h2 id="2-basic-validation"><a class="header" href="#2-basic-validation">2. Basic Validation</a></h2>
 <p>Check if a BinaryCIF file is valid:</p>
 <pre><code class="language-bash">open-bcif validate structure.bcif
@@ -212,7 +212,7 @@
 <ul>
 <li><strong>Hybrid Parsing</strong>: Uses a custom streaming MessagePack parser to traverse the BCIF hierarchy (<code>DataBlock</code> -&gt; <code>Category</code> -&gt; <code>Column</code>) incrementally.</li>
 <li><strong>Full Encoding Support</strong>: Supports all standard BCIF encodings, including <code>ByteArray</code>, <code>Delta</code>, <code>RunLength</code>, <code>FixedPoint</code>, <code>IntegerPacking</code>, <code>IntervalQuantization</code>, and <code>StringArray</code>.</li>
-<li><strong>Validation Engine</strong>: Parallelized validation using <code>rayon</code> for high-throughput integrity checks.</li>
+<li><strong>Validation Engine</strong>: Single-pass, streaming validation of file structure, encoding chains, decoded column and mask lengths, mask values, and trailing bytes.</li>
 <li><strong>Robust Testing</strong>: Comprehensive test suite including unit tests with parameterized matrices (via <code>rstest</code>) and end-to-end integration tests.</li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="binarycif-specification"><a class="header" href="#binarycif-specification">BinaryCIF Specification</a></h1>
@@ -235,21 +235,30 @@
 <li><code>StringArray</code></li>
 </ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="cli-reference"><a class="header" href="#cli-reference">CLI Reference</a></h1>
+<p>Run <code>open-bcif --help</code> or <code>open-bcif &lt;COMMAND&gt; --help</code> for the built-in help.
+Set <code>RUST_LOG=debug</code> for more detailed logging.</p>
 <h2 id="validate"><a class="header" href="#validate"><code>validate</code></a></h2>
-<p>Validates a BCIF file.</p>
+<p>Checks the structural integrity and encodings of a BinaryCIF file: the
+MessagePack structure, every encoding chain, decoded column and mask lengths,
+mask values, and trailing bytes. Exits with a non-zero status if the file is
+invalid.</p>
 <pre><code class="language-bash">open-bcif validate &lt;INPUT&gt;
 </code></pre>
 <h2 id="split"><a class="header" href="#split"><code>split</code></a></h2>
-<p>Splits a BCIF file.</p>
-<pre><code class="language-bash">open-bcif split &lt;INPUT&gt; [--output-dir &lt;DIR&gt;]
+<p>Writes each data block of a BinaryCIF file to its own file, named
+<code>block_&lt;index&gt;_&lt;header&gt;.bcif</code>.</p>
+<pre><code class="language-bash">open-bcif split &lt;INPUT&gt; [-o, --output-dir &lt;DIR&gt;]   # default: current directory
 </code></pre>
 <h2 id="merge"><a class="header" href="#merge"><code>merge</code></a></h2>
-<p>Merges BCIF files.</p>
-<pre><code class="language-bash">open-bcif merge &lt;INPUTS&gt;... --output &lt;OUTPUT&gt;
+<p>Combines the data blocks of several BinaryCIF files into one file. All inputs
+must use the same BinaryCIF version, and the output path must not be one of
+the inputs.</p>
+<pre><code class="language-bash">open-bcif merge &lt;INPUTS&gt;... -o, --output &lt;OUTPUT&gt;
 </code></pre>
 <h2 id="convert"><a class="header" href="#convert"><code>convert</code></a></h2>
-<p>Converts BCIF files.</p>
-<pre><code class="language-bash">open-bcif convert &lt;INPUT&gt; --output &lt;OUTPUT&gt; --format &lt;FORMAT&gt;
+<p>Decodes a BinaryCIF file to text CIF. <code>cif</code> is currently the only supported
+output format.</p>
+<pre><code class="language-bash">open-bcif convert &lt;INPUT&gt; -o, --output &lt;OUTPUT&gt; -f, --format cif
 </code></pre>
 
                     </main>
