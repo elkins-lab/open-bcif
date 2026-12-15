@@ -9,7 +9,7 @@
 
 ### Added
 
-- `CITATION.cff`, so GitHub shows a "Cite this repository" button.
+- `CITATION.cff`, so GitHub shows a "Cite this repository" button, plus the Zenodo DOI ([10.5281/zenodo.21014222](https://doi.org/10.5281/zenodo.21014222)) in the citation file, README badge, and BibTeX.
 - CI checks for formatting, Clippy, rustdoc warnings, and benchmark compilation, with tests on Linux, macOS, and Windows.
 
 ### Changed

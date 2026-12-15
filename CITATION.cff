@@ -6,6 +6,7 @@ authors:
   - family-names: Elkins
     given-names: George
 version: 0.2.0
+doi: 10.5281/zenodo.21014222
 date-released: 2026-12-06
 license: MIT
 repository-code: "https://github.com/elkins-lab/open-bcif"

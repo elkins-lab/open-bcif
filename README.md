@@ -4,6 +4,7 @@
 [![Crates.io Downloads](https://img.shields.io/crates/d/open-bcif)](https://crates.io/crates/open-bcif)
 [![docs.rs](https://img.shields.io/docsrs/open-bcif)](https://docs.rs/open-bcif)
 [![CI](https://github.com/elkins-lab/open-bcif/actions/workflows/rust.yml/badge.svg)](https://github.com/elkins-lab/open-bcif/actions/workflows/rust.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21014222.svg)](https://doi.org/10.5281/zenodo.21014222)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 `open-bcif` is a streaming toolkit and Rust library for validating, splitting, merging, and converting BinaryCIF (BCIF) files, the binary MessagePack encoding of mmCIF used by the PDB. It reads files one category at a time, so memory use is bounded by the largest category rather than by the whole file.
@@ -84,7 +85,7 @@ For more details, see the [Documentation](https://elkins-lab.github.io/open-bcif
 
 ## Citation
 
-If you use `open-bcif` in your research, please cite it. GitHub's "Cite this repository" button (from [CITATION.cff](CITATION.cff)) gives APA and BibTeX, or use:
+If you use `open-bcif` in your research, please cite it. GitHub's "Cite this repository" button (from [CITATION.cff](CITATION.cff)) gives APA and BibTeX, or use the BibTeX below. The DOI [10.5281/zenodo.21014222](https://doi.org/10.5281/zenodo.21014222) covers all versions; each release also has its own DOI on [Zenodo](https://doi.org/10.5281/zenodo.21014222).
 
 ```bibtex
 @software{elkins2026openbcif,
@@ -92,6 +93,7 @@ If you use `open-bcif` in your research, please cite it. GitHub's "Cite this rep
   title = {open-bcif: High-performance streaming toolkit for BinaryCIF},
   year = {2026},
   url = {https://github.com/elkins-lab/open-bcif},
+  doi = {10.5281/zenodo.21014222},
   version = {0.2.0}
 }
 ```
