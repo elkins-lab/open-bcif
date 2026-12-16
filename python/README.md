@@ -43,7 +43,7 @@ f = open_bcif.read(data)
 | `open_bcif.read(source, categories=None)` | A `File`. Raises `OSError` if the file can't be opened, `ValueError` if it isn't valid BinaryCIF. |
 | `File` | `.version`, `.encoder`, `.blocks`, `.block` (the first block), `file["HEADER"]` or `file[0]` |
 | `Block` | `.header`, `.categories` (names), `block["atom_site"]`, `"atom_site" in block` |
-| `Category` | `.name`, `.row_count`, `.columns`, `cat["col"]` (numpy array), `cat.column("col")`, `.to_dict()`, `.to_pandas()` |
+| `Category` | `.name`, `.row_count`, `.columns`, `cat["col"]` (numpy array), `cat.column("col")`, `cat.decode_columns()` (several columns at once, in parallel), `.to_dict()`, `.to_pandas()` |
 | `Column` | `.values`, `.mask` (`uint8` per row or `None`), `.present` (bool array), `.to_list()` (`None` for missing) |
 
 Integer columns are `int64`, float columns `float64`, and text columns

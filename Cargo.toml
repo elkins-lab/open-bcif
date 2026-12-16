@@ -14,6 +14,7 @@ repository = "https://github.com/elkins-lab/open-bcif"
 homepage = "https://elkins-lab.github.io/open-bcif/"
 documentation = "https://docs.rs/open-bcif"
 readme = "README.md"
+exclude = ["benchmarks/"]
 license = "MIT"
 keywords = ["structural-biology", "cif", "binarycif", "streaming", "parser"]
 categories = ["science", "data-structures"]

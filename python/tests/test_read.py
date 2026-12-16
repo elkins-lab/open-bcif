@@ -127,3 +127,27 @@ def test_to_pandas():
 
 def test_version():
     assert open_bcif.__version__
+
+
+def test_decode_columns_matches_single_column_decode():
+    atoms = open_bcif.read(RCSB).block["atom_site"]
+    bulk = atoms.decode_columns()
+    assert list(bulk) == atoms.columns
+    for name in atoms.columns:
+        single = atoms.column(name)
+        np.testing.assert_array_equal(bulk[name].values, single.values)
+        if single.mask is None:
+            assert bulk[name].mask is None
+        else:
+            np.testing.assert_array_equal(bulk[name].mask, single.mask)
+    subset = atoms.decode_columns(["Cartn_x", "id"])
+    assert list(subset) == ["Cartn_x", "id"]
+    with pytest.raises(KeyError):
+        atoms.decode_columns(["not_a_column"])
+
+
+def test_every_category_decodes():
+    for path in [RCSB, PDBE, DATA / "1ubq.bcif"]:
+        for category in open_bcif.read(path).block:
+            for name, column in category.decode_columns().items():
+                assert len(column) == category.row_count, (category.name, name)

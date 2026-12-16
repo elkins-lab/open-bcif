@@ -25,7 +25,8 @@
 //! (`atom_site` and `_atom_site` are equivalent). Gzip-compressed input is detected
 //! automatically.
 
-use crate::encoding::decoders::{decode_encoded, decode_numbers};
+use crate::encoding::decoders::decode_encoded;
+use crate::encoding::typed::decode_typed;
 use crate::encoding::{EncodedData, Encoding};
 use crate::streaming::parser::StreamingParser;
 use crate::streaming::{Category, Column, DataBlock, File};
@@ -240,6 +241,122 @@ impl Column {
             mask,
         })
     }
+
+    /// Decode only this column's mask. `Ok(None)` means every value is present.
+    pub fn decode_mask(&self, row_count: usize) -> anyhow::Result<Option<Vec<u8>>> {
+        self.mask
+            .as_ref()
+            .map(|mask| decode_mask(mask, row_count))
+            .transpose()
+            .with_context(|| format!("Column '{}' mask", self.name))
+    }
+
+    /// Decode a `StringArray` column without expanding it: the distinct strings plus
+    /// one index per row. Returns `Ok(None)` if this is not a string column.
+    ///
+    /// This is much cheaper than [`Column::decode`] for large string columns, because
+    /// BinaryCIF stores each distinct string once.
+    pub fn decode_string_table(&self, row_count: usize) -> anyhow::Result<Option<StringTable>> {
+        let Some(Encoding::StringArray {
+            data_encoding,
+            string_data,
+            offset_encoding,
+            offsets,
+        }) = self.data.encoding.first()
+        else {
+            return Ok(None);
+        };
+        let table = decode_string_table(
+            &self.data.data,
+            data_encoding,
+            string_data,
+            offsets,
+            offset_encoding,
+        )
+        .with_context(|| format!("Column '{}'", self.name))?;
+        anyhow::ensure!(
+            table.indices.len() == row_count,
+            "Column '{}' decoded to {} values, expected {}",
+            self.name,
+            table.indices.len(),
+            row_count
+        );
+        Ok(Some(table))
+    }
+}
+
+/// A string column in BinaryCIF's own layout: each distinct string once, plus the
+/// index of each row's string. Row `i` is `strings[indices[i] as usize]`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StringTable {
+    pub strings: Vec<String>,
+    pub indices: Vec<u32>,
+}
+
+impl StringTable {
+    /// Expand to one `String` per row.
+    pub fn expand(&self) -> Vec<String> {
+        self.indices
+            .iter()
+            .map(|&i| self.strings[i as usize].clone())
+            .collect()
+    }
+}
+
+fn decode_string_table(
+    data: &[u8],
+    data_encoding: &[Encoding],
+    string_data: &str,
+    offsets: &[u8],
+    offset_encoding: &[Encoding],
+) -> anyhow::Result<StringTable> {
+    let offsets = decode_typed(offsets, offset_encoding)?.into_i64("StringArray offsets")?;
+    anyhow::ensure!(!offsets.is_empty(), "StringArray offsets are empty");
+    let mut strings = Vec::with_capacity(offsets.len() + 1);
+    for pair in offsets.windows(2) {
+        let [start, end] = [pair[0], pair[1]].map(|v| {
+            usize::try_from(v).with_context(|| format!("StringArray offset {v} is invalid"))
+        });
+        let (start, end) = (start?, end?);
+        anyhow::ensure!(
+            start <= end && end <= string_data.len(),
+            "StringArray offsets are out of bounds"
+        );
+        strings.push(
+            string_data
+                .get(start..end)
+                .context("StringArray offset is not on a UTF-8 boundary")?
+                .to_string(),
+        );
+    }
+    let indices = decode_typed(data, data_encoding)?.into_i64("StringArray indices")?;
+    let distinct = strings.len() as i64;
+    // Fast path: every index points into the table (no "." or "?" placeholders).
+    let indices = if indices.iter().all(|&v| (0..distinct).contains(&v)) {
+        indices.into_iter().map(|v| v as u32).collect()
+    } else {
+        // Indices -1 and -2 stand for "." and "?"; give them table entries only if used.
+        let mut placeholder = [None::<u32>; 2];
+        indices
+            .into_iter()
+            .map(|v| {
+                if v == -1 || v == -2 {
+                    let slot = (-v) as usize - 1;
+                    return Ok(*placeholder[slot].get_or_insert_with(|| {
+                        strings.push(if slot == 0 { "." } else { "?" }.to_string());
+                        (strings.len() - 1) as u32
+                    }));
+                }
+                anyhow::ensure!(
+                    (0..distinct).contains(&v),
+                    "StringArray index {} is out of range",
+                    v
+                );
+                Ok(v as u32)
+            })
+            .collect::<anyhow::Result<Vec<_>>>()?
+    };
+    Ok(StringTable { strings, indices })
 }
 
 enum NumericKind {
@@ -276,27 +393,15 @@ fn decode_values(data: &EncodedData) -> anyhow::Result<ColumnValues> {
         )?));
     }
     let kind = numeric_kind(&data.encoding)?;
-    let numbers = decode_numbers(&data.data, &data.encoding)?;
+    let numbers = decode_typed(&data.data, &data.encoding)?;
     Ok(match kind {
-        NumericKind::Float => ColumnValues::Float(numbers),
-        NumericKind::Int => ColumnValues::Int(
-            numbers
-                .into_iter()
-                .map(|v| {
-                    anyhow::ensure!(
-                        v.is_finite() && v.fract() == 0.0,
-                        "Integer column contains non-integer value {}",
-                        v
-                    );
-                    Ok(v as i64)
-                })
-                .collect::<anyhow::Result<_>>()?,
-        ),
+        NumericKind::Float => ColumnValues::Float(numbers.into_f64()),
+        NumericKind::Int => ColumnValues::Int(numbers.into_i64("Integer column")?),
     })
 }
 
 fn decode_mask(mask: &EncodedData, row_count: usize) -> anyhow::Result<Vec<u8>> {
-    let values = decode_numbers(&mask.data, &mask.encoding)?;
+    let values = decode_typed(&mask.data, &mask.encoding)?.into_i64("Mask")?;
     anyhow::ensure!(
         values.len() == row_count,
         "Mask has {} values, expected {}",
@@ -306,9 +411,9 @@ fn decode_mask(mask: &EncodedData, row_count: usize) -> anyhow::Result<Vec<u8>> 
     values
         .into_iter()
         .map(|v| match v {
-            0.0 => Ok(MASK_PRESENT),
-            1.0 => Ok(MASK_NOT_APPLICABLE),
-            2.0 => Ok(MASK_UNKNOWN),
+            0 => Ok(MASK_PRESENT),
+            1 => Ok(MASK_NOT_APPLICABLE),
+            2 => Ok(MASK_UNKNOWN),
             other => anyhow::bail!("Invalid mask value {}", other),
         })
         .collect()

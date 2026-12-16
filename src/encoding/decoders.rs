@@ -22,61 +22,9 @@ pub fn decode_encoded(data: &[u8], encoding: &[Encoding]) -> anyhow::Result<Vec<
         .collect())
 }
 
-/// Decode a numeric encoding chain. Descriptors are stored outermost first, so
-/// transformations are undone from the final descriptor back toward the first.
+/// Decode a numeric encoding chain to `f64` values.
 pub(crate) fn decode_numbers(data: &[u8], encoding: &[Encoding]) -> anyhow::Result<Vec<f64>> {
-    let Some(base) = encoding
-        .iter()
-        .rposition(|e| matches!(e, Encoding::ByteArray { .. }))
-    else {
-        anyhow::bail!("Encoding chain has no ByteArray base")
-    };
-    let Encoding::ByteArray { data_type } = encoding[base] else {
-        unreachable!()
-    };
-    let mut values = decode_byte_array(data, data_type)?;
-    for step in encoding[..base].iter().rev() {
-        values = match step {
-            Encoding::Delta { origin, .. } => decode_delta(values, *origin),
-            Encoding::RunLength { src_size, .. } => decode_run_length(values, *src_size)?,
-            Encoding::FixedPoint { factor, .. } => {
-                anyhow::ensure!(
-                    factor.is_finite() && *factor != 0.0,
-                    "FixedPoint factor must be finite and non-zero"
-                );
-                decode_fixed_point(values, *factor)
-            }
-            Encoding::IntervalQuantization {
-                min,
-                max,
-                num_steps,
-                ..
-            } => decode_interval_quantization(values, *min, *max, *num_steps)?,
-            Encoding::IntegerPacking {
-                byte_count,
-                is_unsigned,
-                src_size,
-            } => {
-                // IntegerPacking transforms a byte stream, so it must be the base-adjacent step.
-                let ints = to_i32(values, "IntegerPacking input")?;
-                let packed: Vec<u8> = if *byte_count == 1 {
-                    ints.into_iter().map(|v| v as u8).collect()
-                } else if *byte_count == 2 {
-                    ints.into_iter()
-                        .flat_map(|v| (v as u16).to_le_bytes())
-                        .collect()
-                } else {
-                    anyhow::bail!("Unsupported byte count for IntegerPacking: {}", byte_count);
-                };
-                decode_integer_packing(&packed, *byte_count, *is_unsigned, *src_size)?
-            }
-            Encoding::ByteArray { .. } => unreachable!(),
-            Encoding::StringArray { .. } => {
-                anyhow::bail!("Nested StringArray encoding is unsupported")
-            }
-        };
-    }
-    Ok(values)
+    Ok(crate::encoding::typed::decode_typed(data, encoding)?.into_f64())
 }
 
 fn to_i32(values: Vec<f64>, what: &str) -> anyhow::Result<Vec<i32>> {
