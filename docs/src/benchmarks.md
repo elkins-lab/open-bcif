@@ -36,9 +36,8 @@ The files come from `https://models.rcsb.org/<id>.bcif`: 222 MB in total.
 
 ## Results
 
-Apple M1 Max (10 cores), macOS, Python 3.12.10, NumPy 2.5.5. open-bcif is the
-development version after 0.3.0, with the decoding speedups listed under
-"Unreleased" in the [changelog](https://github.com/elkins-lab/open-bcif/blob/main/CHANGELOG.md). Library versions: biotite 2.0.0,
+Apple M1 Max (10 cores), macOS, Python 3.12.10, NumPy 2.5.5. open-bcif was measured on a
+pre-release build of 0.4.0 with the same decoding code (see the [changelog](https://github.com/elkins-lab/open-bcif/blob/main/CHANGELOG.md)). Library versions: biotite 2.0.0,
 mmcif 1.2.1, ciftools 0.2.1. Raw numbers: [`results/results.json`](https://github.com/elkins-lab/open-bcif/blob/main/benchmarks/results/results.json).
 
 ### 100 random entries
