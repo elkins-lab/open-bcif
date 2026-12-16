@@ -69,6 +69,24 @@ impl ColumnValues {
     }
 }
 
+/// The type of a column's values, matching the [`ColumnValues`] variants.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ValueKind {
+    Int,
+    Float,
+    Str,
+}
+
+impl std::fmt::Display for ValueKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(match self {
+            ValueKind::Int => "int",
+            ValueKind::Float => "float",
+            ValueKind::Str => "str",
+        })
+    }
+}
+
 /// A fully decoded column.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DecodedColumn {
@@ -239,6 +257,20 @@ impl Column {
             name: self.name.clone(),
             values,
             mask,
+        })
+    }
+
+    /// The type of this column's values, read from its encoding without decoding.
+    pub fn value_kind(&self) -> anyhow::Result<ValueKind> {
+        if matches!(
+            self.data.encoding.first(),
+            Some(Encoding::StringArray { .. })
+        ) {
+            return Ok(ValueKind::Str);
+        }
+        Ok(match numeric_kind(&self.data.encoding)? {
+            NumericKind::Int => ValueKind::Int,
+            NumericKind::Float => ValueKind::Float,
         })
     }
 

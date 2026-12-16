@@ -23,6 +23,8 @@
 
 ## Features
 
+- **Inspect**: List a file's blocks and categories, or one category's columns with their types and encodings.
+- **Get**: Export a category as CSV, TSV, JSON, or JSON Lines.
 - **Validate**: Check the structural integrity and encodings of a BCIF file.
 - **Split**: Write each data block of a BCIF file to its own file.
 - **Merge**: Combine the data blocks of several BCIF files into one file.
@@ -57,6 +59,18 @@ cargo install --path .
 ```
 
 ## Usage
+
+### Inspect a File
+```bash
+open-bcif inspect structure.bcif                # blocks, categories, row counts
+open-bcif inspect structure.bcif -c atom_site   # columns, types, missing values, encodings
+```
+
+### Export a Category
+```bash
+open-bcif get structure.bcif atom_site > atoms.csv
+open-bcif get structure.bcif.gz entity -f json
+```
 
 ### Validate a File
 ```bash
