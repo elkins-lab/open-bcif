@@ -2,6 +2,8 @@
 
 [![Crates.io Version](https://img.shields.io/crates/v/open-bcif)](https://crates.io/crates/open-bcif)
 [![Crates.io Downloads](https://img.shields.io/crates/d/open-bcif)](https://crates.io/crates/open-bcif)
+[![PyPI Version](https://img.shields.io/pypi/v/open-bcif)](https://pypi.org/project/open-bcif/)
+[![Python Versions](https://img.shields.io/pypi/pyversions/open-bcif)](https://pypi.org/project/open-bcif/)
 [![docs.rs](https://img.shields.io/docsrs/open-bcif)](https://docs.rs/open-bcif)
 [![CI](https://github.com/elkins-lab/open-bcif/actions/workflows/rust.yml/badge.svg)](https://github.com/elkins-lab/open-bcif/actions/workflows/rust.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21014222.svg)](https://doi.org/10.5281/zenodo.21014222)

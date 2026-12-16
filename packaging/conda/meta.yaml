@@ -1,0 +1,59 @@
+{% set name = "open-bcif" %}
+{% set version = "0.3.0" %}
+
+package:
+  name: {{ name }}
+  version: {{ version }}
+
+source:
+  url: https://pypi.org/packages/source/o/open-bcif/open_bcif-{{ version }}.tar.gz
+  sha256: 6ed1a007a406fc50a5d8a42094feb1951a69ad6340aba74de0a81f3c12cc3a77
+
+build:
+  number: 0
+  script:
+    - cd python && cargo-bundle-licenses --format yaml --output ../THIRDPARTY.yml && cd ..
+    - {{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
+  run_exports:
+    - {{ pin_subpackage(name, max_pin="x.x") }}
+
+requirements:
+  build:
+    - {{ compiler('c') }}
+    - {{ compiler('rust') }}
+    - cargo-bundle-licenses
+  host:
+    - python
+    - pip
+    - maturin >=1.5,<2
+  run:
+    - python
+    - numpy >=1.21
+
+test:
+  imports:
+    - open_bcif
+  requires:
+    - pip
+  commands:
+    - pip check
+    - python -c "import open_bcif, numpy; assert open_bcif.__version__ == '{{ version }}'"
+
+about:
+  home: https://github.com/elkins-lab/open-bcif
+  dev_url: https://github.com/elkins-lab/open-bcif
+  doc_url: https://elkins-lab.github.io/open-bcif/
+  license: MIT
+  license_family: MIT
+  license_file:
+    - LICENSE
+    - THIRDPARTY.yml
+  summary: Fast BinaryCIF (BCIF) reader for structural biology, backed by Rust
+  description: |
+    open-bcif reads BinaryCIF files, the binary encoding of mmCIF used by the
+    Protein Data Bank, straight into numpy arrays and pandas DataFrames. The
+    decoding is done by a Rust library.
+
+extra:
+  recipe-maintainers:
+    - elkins
