@@ -1,5 +1,5 @@
 {% set name = "open-bcif" %}
-{% set version = "0.3.0" %}
+{% set version = "0.4.0" %}
 
 package:
   name: {{ name }}
@@ -7,10 +7,11 @@ package:
 
 source:
   url: https://pypi.org/packages/source/o/open-bcif/open_bcif-{{ version }}.tar.gz
-  sha256: 6ed1a007a406fc50a5d8a42094feb1951a69ad6340aba74de0a81f3c12cc3a77
+  sha256: 56bbe1c936c449692e027f4330dc7a58766273a999f3039f6e4041b44eb078f7
 
 build:
   number: 0
+  skip: True  # [py<39]
   script:
     - cd python && cargo-bundle-licenses --format yaml --output ../THIRDPARTY.yml && cd ..
     - {{ PYTHON }} -m pip install . -vv --no-deps --no-build-isolation
@@ -19,6 +20,7 @@ build:
 
 requirements:
   build:
+    - {{ stdlib('c') }}
     - {{ compiler('c') }}
     - {{ compiler('rust') }}
     - cargo-bundle-licenses
@@ -57,3 +59,6 @@ about:
 extra:
   recipe-maintainers:
     - elkins
+  additional-platforms:
+    - linux-aarch64
+    - osx-arm64

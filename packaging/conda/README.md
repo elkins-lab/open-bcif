@@ -14,8 +14,16 @@ The recipe builds from the PyPI sdist, so update it **after** a release is on Py
 
 ```bash
 mamba create -p ./cb -c conda-forge conda-build
-./cb/bin/conda-build packaging/conda -c conda-forge -c bioconda --python 3.12
+cat > cbc.yaml <<'YAML'
+c_stdlib:
+  - macosx_deployment_target   # on Linux: sysroot
+c_stdlib_version:
+  - "11.0"                     # on Linux: "2.17"
+YAML
+./cb/bin/conda-build packaging/conda -m cbc.yaml -c conda-forge -c bioconda --python 3.12
 ```
+
+`cbc.yaml` fills in `{{ stdlib('c') }}`, which bioconda's CI pins for you.
 
 This compiles the Rust extension, bundles third-party Rust licenses into
 `THIRDPARTY.yml` (bioconda requires this for Rust packages), and runs the
