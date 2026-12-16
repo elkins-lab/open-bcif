@@ -88,7 +88,7 @@
 
         <nav id="sidebar" class="sidebar" aria-label="Table of contents">
             <div class="sidebar-scrollbox">
-                <ol class="chapter"><li class="chapter-item expanded "><a href="introduction.html"><strong aria-hidden="true">1.</strong> Introduction</a></li><li class="chapter-item expanded "><a href="quickstart.html"><strong aria-hidden="true">2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="python.html" class="active"><strong aria-hidden="true">3.</strong> Python</a></li><li class="chapter-item expanded "><a href="architecture.html"><strong aria-hidden="true">4.</strong> Architecture</a></li><li class="chapter-item expanded "><a href="specification.html"><strong aria-hidden="true">5.</strong> BinaryCIF Specification</a></li><li class="chapter-item expanded "><a href="cli.html"><strong aria-hidden="true">6.</strong> CLI Reference</a></li></ol>
+                <ol class="chapter"><li class="chapter-item expanded "><a href="introduction.html"><strong aria-hidden="true">1.</strong> Introduction</a></li><li class="chapter-item expanded "><a href="quickstart.html"><strong aria-hidden="true">2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="python.html" class="active"><strong aria-hidden="true">3.</strong> Python</a></li><li class="chapter-item expanded "><a href="benchmarks.html"><strong aria-hidden="true">4.</strong> Benchmarks</a></li><li class="chapter-item expanded "><a href="architecture.html"><strong aria-hidden="true">5.</strong> Architecture</a></li><li class="chapter-item expanded "><a href="specification.html"><strong aria-hidden="true">6.</strong> BinaryCIF Specification</a></li><li class="chapter-item expanded "><a href="cli.html"><strong aria-hidden="true">7.</strong> CLI Reference</a></li></ol>
             </div>
             <div id="sidebar-resize-handle" class="sidebar-resize-handle"></div>
         </nav>
@@ -204,7 +204,7 @@ f = open_bcif.read(data)
 <tr><td><code>open_bcif.read(source, categories=None)</code></td><td>A <code>File</code>. Raises <code>OSError</code> if the file can't be opened, <code>ValueError</code> if it isn't valid BinaryCIF.</td></tr>
 <tr><td><code>File</code></td><td><code>.version</code>, <code>.encoder</code>, <code>.blocks</code>, <code>.block</code> (the first block), <code>file[&quot;HEADER&quot;]</code> or <code>file[0]</code></td></tr>
 <tr><td><code>Block</code></td><td><code>.header</code>, <code>.categories</code> (names), <code>block[&quot;atom_site&quot;]</code>, <code>&quot;atom_site&quot; in block</code></td></tr>
-<tr><td><code>Category</code></td><td><code>.name</code>, <code>.row_count</code>, <code>.columns</code>, <code>cat[&quot;col&quot;]</code> (numpy array), <code>cat.column(&quot;col&quot;)</code>, <code>.to_dict()</code>, <code>.to_pandas()</code></td></tr>
+<tr><td><code>Category</code></td><td><code>.name</code>, <code>.row_count</code>, <code>.columns</code>, <code>cat[&quot;col&quot;]</code> (numpy array), <code>cat.column(&quot;col&quot;)</code>, <code>cat.decode_columns()</code> (several columns at once, in parallel), <code>.to_dict()</code>, <code>.to_pandas()</code></td></tr>
 <tr><td><code>Column</code></td><td><code>.values</code>, <code>.mask</code> (<code>uint8</code> per row or <code>None</code>), <code>.present</code> (bool array), <code>.to_list()</code> (<code>None</code> for missing)</td></tr>
 </tbody></table>
 </div>
@@ -223,7 +223,7 @@ for the mask: <code>MASK_PRESENT</code> (0), <code>MASK_NOT_APPLICABLE</code> (1
                                 <i class="fa fa-angle-left"></i>
                             </a>
 
-                            <a rel="next prefetch" href="architecture.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                            <a rel="next prefetch" href="benchmarks.html" class="mobile-nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                                 <i class="fa fa-angle-right"></i>
                             </a>
 
@@ -237,7 +237,7 @@ for the mask: <code>MASK_PRESENT</code> (0), <code>MASK_NOT_APPLICABLE</code> (1
                         <i class="fa fa-angle-left"></i>
                     </a>
 
-                    <a rel="next prefetch" href="architecture.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
+                    <a rel="next prefetch" href="benchmarks.html" class="nav-chapters next" title="Next chapter" aria-label="Next chapter" aria-keyshortcuts="Right">
                         <i class="fa fa-angle-right"></i>
                     </a>
             </nav>

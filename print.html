@@ -89,7 +89,7 @@
 
         <nav id="sidebar" class="sidebar" aria-label="Table of contents">
             <div class="sidebar-scrollbox">
-                <ol class="chapter"><li class="chapter-item expanded "><a href="introduction.html"><strong aria-hidden="true">1.</strong> Introduction</a></li><li class="chapter-item expanded "><a href="quickstart.html"><strong aria-hidden="true">2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="python.html"><strong aria-hidden="true">3.</strong> Python</a></li><li class="chapter-item expanded "><a href="architecture.html"><strong aria-hidden="true">4.</strong> Architecture</a></li><li class="chapter-item expanded "><a href="specification.html"><strong aria-hidden="true">5.</strong> BinaryCIF Specification</a></li><li class="chapter-item expanded "><a href="cli.html"><strong aria-hidden="true">6.</strong> CLI Reference</a></li></ol>
+                <ol class="chapter"><li class="chapter-item expanded "><a href="introduction.html"><strong aria-hidden="true">1.</strong> Introduction</a></li><li class="chapter-item expanded "><a href="quickstart.html"><strong aria-hidden="true">2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="python.html"><strong aria-hidden="true">3.</strong> Python</a></li><li class="chapter-item expanded "><a href="benchmarks.html"><strong aria-hidden="true">4.</strong> Benchmarks</a></li><li class="chapter-item expanded "><a href="architecture.html"><strong aria-hidden="true">5.</strong> Architecture</a></li><li class="chapter-item expanded "><a href="specification.html"><strong aria-hidden="true">6.</strong> BinaryCIF Specification</a></li><li class="chapter-item expanded "><a href="cli.html"><strong aria-hidden="true">7.</strong> CLI Reference</a></li></ol>
             </div>
             <div id="sidebar-resize-handle" class="sidebar-resize-handle"></div>
         </nav>
@@ -229,7 +229,7 @@ f = open_bcif.read(data)
 <tr><td><code>open_bcif.read(source, categories=None)</code></td><td>A <code>File</code>. Raises <code>OSError</code> if the file can't be opened, <code>ValueError</code> if it isn't valid BinaryCIF.</td></tr>
 <tr><td><code>File</code></td><td><code>.version</code>, <code>.encoder</code>, <code>.blocks</code>, <code>.block</code> (the first block), <code>file[&quot;HEADER&quot;]</code> or <code>file[0]</code></td></tr>
 <tr><td><code>Block</code></td><td><code>.header</code>, <code>.categories</code> (names), <code>block[&quot;atom_site&quot;]</code>, <code>&quot;atom_site&quot; in block</code></td></tr>
-<tr><td><code>Category</code></td><td><code>.name</code>, <code>.row_count</code>, <code>.columns</code>, <code>cat[&quot;col&quot;]</code> (numpy array), <code>cat.column(&quot;col&quot;)</code>, <code>.to_dict()</code>, <code>.to_pandas()</code></td></tr>
+<tr><td><code>Category</code></td><td><code>.name</code>, <code>.row_count</code>, <code>.columns</code>, <code>cat[&quot;col&quot;]</code> (numpy array), <code>cat.column(&quot;col&quot;)</code>, <code>cat.decode_columns()</code> (several columns at once, in parallel), <code>.to_dict()</code>, <code>.to_pandas()</code></td></tr>
 <tr><td><code>Column</code></td><td><code>.values</code>, <code>.mask</code> (<code>uint8</code> per row or <code>None</code>), <code>.present</code> (bool array), <code>.to_list()</code> (<code>None</code> for missing)</td></tr>
 </tbody></table>
 </div>
@@ -239,6 +239,80 @@ for the mask: <code>MASK_PRESENT</code> (0), <code>MASK_NOT_APPLICABLE</code> (1
 <code>MASK_UNKNOWN</code> (2, <code>?</code> in CIF).</p>
 <h2 id="license"><a class="header" href="#license">License</a></h2>
 <p>MIT</p>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="benchmarks"><a class="header" href="#benchmarks">Benchmarks</a></h1>
+<p>How fast do Python BinaryCIF readers decode real PDB entries, and do they agree?</p>
+<p><img src="benchmark.svg" alt="Decode atom_site from 100 random PDB entries" /></p>
+<h2 id="task"><a class="header" href="#task">Task</a></h2>
+<p>Read a <code>.bcif</code> file and decode every column of <code>atom_site</code> into arrays (or the
+library's own column type). That's the first step in most structure-analysis code.
+Each reader uses its usual API:</p>
+<div class="table-wrapper"><table><thead><tr><th>Reader</th><th>Code</th></tr></thead><tbody>
+<tr><td>open-bcif</td><td><code>open_bcif.read(path, categories=[&quot;atom_site&quot;]).block[&quot;atom_site&quot;].to_dict()</code> (decodes columns in parallel)</td></tr>
+<tr><td>open-bcif (1 thread)</td><td>the same, but <code>atoms[name]</code> for each column in turn</td></tr>
+<tr><td><a href="https://www.biotite-python.org/">biotite</a></td><td><code>BinaryCIFFile.read(path).block[&quot;atom_site&quot;][name].as_array()</code></td></tr>
+<tr><td><a href="https://github.com/rcsb/py-mmcif">python-mmcif</a> (RCSB)</td><td><code>BinaryCifReader().deserialize(path)[0].getObj(&quot;atom_site&quot;)</code></td></tr>
+<tr><td><a href="https://github.com/molstar/ciftools-python">ciftools</a> (Mol*)</td><td><code>loads(data, lazy=True).data_blocks[0][&quot;atom_site&quot;][name].as_ndarray()</code></td></tr>
+</tbody></table>
+</div>
+<p>Times are the best of 3 runs after a warm-up, with the file in the OS cache. Peak
+memory is the extra resident memory used by one read in a fresh interpreter,
+after the library is imported.</p>
+<p><strong>Correctness check:</strong> for every file, the coordinates, occupancy, B-factors, atom
+IDs, atom names, residue names and elements from every reader are compared with
+open-bcif's. All readers agreed on every file.</p>
+<h2 id="data"><a class="header" href="#data">Data</a></h2>
+<p><a href="https://github.com/elkins-lab/open-bcif/blob/main/benchmarks/entries.txt"><code>entries.txt</code></a> lists:</p>
+<ul>
+<li>100 entries picked at random (seeded) from the 264,460 entries in the PDB on 2026-12-15</li>
+<li>three large entries: 1AON (GroEL/GroES, 58,870 atoms), 4V6X (ribosome, 237,685 atoms) and 3J3Q (HIV-1 capsid, 2,440,800 atoms)</li>
+</ul>
+<p>The files come from <code>https://models.rcsb.org/&lt;id&gt;.bcif</code>: 222 MB in total.</p>
+<h2 id="results"><a class="header" href="#results">Results</a></h2>
+<p>Apple M1 Max (10 cores), macOS, Python 3.12.10, NumPy 2.5.5. open-bcif is the
+development version after 0.3.0, with the decoding speedups listed under
+&quot;Unreleased&quot; in the <a href="https://github.com/elkins-lab/open-bcif/blob/main/CHANGELOG.md">changelog</a>. Library versions: biotite 2.0.0,
+mmcif 1.2.1, ciftools 0.2.1. Raw numbers: <a href="https://github.com/elkins-lab/open-bcif/blob/main/benchmarks/results/results.json"><code>results/results.json</code></a>.</p>
+<h3 id="100-random-entries"><a class="header" href="#100-random-entries">100 random entries</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Reader</th><th>Total time</th><th>Median per file</th><th>Relative to open-bcif</th></tr></thead><tbody>
+<tr><td>open-bcif</td><td>0.42 s</td><td>3.6 ms</td><td>1.00×</td></tr>
+<tr><td>open-bcif (1 thread)</td><td>0.42 s</td><td>3.5 ms</td><td>1.00×</td></tr>
+<tr><td>biotite</td><td>0.43 s</td><td>3.6 ms</td><td>1.04×</td></tr>
+<tr><td>python-mmcif</td><td>4.97 s</td><td>24.5 ms</td><td>11.9×</td></tr>
+<tr><td>ciftools*</td><td>15.61 s</td><td>69.8 ms</td><td>37.4×</td></tr>
+</tbody></table>
+</div>
+<h3 id="large-entries-time--peak-memory"><a class="header" href="#large-entries-time--peak-memory">Large entries (time / peak memory)</a></h3>
+<div class="table-wrapper"><table><thead><tr><th>Entry</th><th>Atoms</th><th>File</th><th>open-bcif</th><th>open-bcif (1 thread)</th><th>biotite</th><th>python-mmcif</th><th>ciftools*</th></tr></thead><tbody>
+<tr><td>1AON</td><td>58,870</td><td>3 MB</td><td>9.4 ms / 28 MB</td><td>11 ms / 14 MB</td><td>11 ms / 14 MB</td><td>187 ms / 63 MB</td><td>710 ms / 17 MB</td></tr>
+<tr><td>4V6X</td><td>237,685</td><td>12 MB</td><td>29 ms / 113 MB</td><td>31 ms / 57 MB</td><td>37 ms / 64 MB</td><td>908 ms / 261 MB</td><td>2.9 s / 71 MB</td></tr>
+<tr><td>3J3Q</td><td>2,440,800</td><td>113 MB</td><td>246 ms / 692 MB</td><td>350 ms / 586 MB</td><td>329 ms / 609 MB</td><td>not run**</td><td>29 s / 599 MB</td></tr>
+</tbody></table>
+</div>
+<p>* ciftools 0.2.1 does not work with NumPy 2: under NumPy 2.5.5 it failed on 68
+of the 100 entries and returned wrongly sized columns for 7 more. Its numbers
+here were measured in a separate environment with NumPy 1.26.4, where it read
+every file correctly.</p>
+<p>** python-mmcif is skipped on files over 50 MB because it takes minutes.</p>
+<h3 id="reading-the-results"><a class="header" href="#reading-the-results">Reading the results</a></h3>
+<ul>
+<li><strong>Typical entries:</strong> open-bcif and biotite take the same time. At about 3.5 ms
+per file, most of the time goes on fixed costs (opening and parsing the file,
+Python overhead), not on decoding.</li>
+<li><strong>Large entries:</strong> decoding columns in parallel makes open-bcif 1.3–1.4×
+faster than biotite. The cost is higher peak memory, because each thread holds
+its own temporary buffers. Decoding one column at a time uses less memory than
+biotite but is slightly slower.</li>
+<li><strong>python-mmcif and ciftools</strong> are pure Python and 12–37× slower on typical
+entries. python-mmcif also needs 4× more memory on large ones.</li>
+</ul>
+<h2 id="reproduce"><a class="header" href="#reproduce">Reproduce</a></h2>
+<pre><code class="language-bash">cd benchmarks
+pip install open-bcif biotite mmcif numpy   # plus ciftools &quot;numpy&lt;2&quot; in a second env
+python download.py                          # 222 MB into benchmarks/data/
+python bench.py --memory --readers open-bcif &quot;open-bcif (1 thread)&quot; biotite python-mmcif
+/path/to/numpy1-env/bin/python bench.py --memory --append --readers ciftools
+python plot.py                              # writes docs/src/benchmark.svg
+</code></pre>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="architecture"><a class="header" href="#architecture">Architecture</a></h1>
 <p><code>open-bcif</code> is built on several key layers:</p>
 <ol>
