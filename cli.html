@@ -177,6 +177,34 @@
                         <h1 id="cli-reference"><a class="header" href="#cli-reference">CLI Reference</a></h1>
 <p>Run <code>open-bcif --help</code> or <code>open-bcif &lt;COMMAND&gt; --help</code> for the built-in help.
 Set <code>RUST_LOG=debug</code> for more detailed logging.</p>
+<h2 id="inspect"><a class="header" href="#inspect"><code>inspect</code></a></h2>
+<p>Lists a file's data blocks and categories with row and column counts. With
+<code>--category</code>, lists that category's columns instead: value type, number of missing
+values (<code>.</code> or <code>?</code>), and encoding chain. Gzip-compressed input (<code>.bcif.gz</code>) works.</p>
+<pre><code class="language-bash">open-bcif inspect &lt;INPUT&gt; [-c, --category &lt;NAME&gt;] [--json]
+</code></pre>
+<pre><code class="language-text">$ open-bcif inspect 1crn_pdbe.bcif -c atom_site   # PDBe copy, written by Mol*
+Block 1CRN, category atom_site (327 rows)
+
+  Column           Type   Missing  Encoding
+  group_PDB        str          0  StringArray(indices: RunLength &gt; IntegerPacking(1) &gt; ByteArray(uint8))
+  id               int          0  Delta &gt; RunLength &gt; IntegerPacking(1) &gt; ByteArray(uint8)
+  Cartn_x          float        0  FixedPoint(1000) &gt; Delta &gt; IntegerPacking(2) &gt; ByteArray(int16)
+  ...
+</code></pre>
+<h2 id="get"><a class="header" href="#get"><code>get</code></a></h2>
+<p>Exports one category as CSV (default), TSV, JSON (an array of row objects), or
+JSON Lines. Missing values are empty cells in CSV/TSV and <code>null</code> in JSON. Output
+goes to standard output unless <code>--output</code> is given, so it can be piped.</p>
+<pre><code class="language-bash">open-bcif get &lt;INPUT&gt; &lt;CATEGORY&gt; [-b, --block &lt;HEADER&gt;] [-c, --columns &lt;A,B,...&gt;]
+              [-f, --format csv|tsv|json|jsonl] [-o, --output &lt;FILE&gt;]
+</code></pre>
+<pre><code class="language-bash"># Coordinates of every atom, as CSV
+open-bcif get 1crn.bcif atom_site -c label_atom_id,label_comp_id,Cartn_x,Cartn_y,Cartn_z
+
+# Entity descriptions as JSON Lines
+open-bcif get 4hhb.bcif.gz entity -f jsonl
+</code></pre>
 <h2 id="validate"><a class="header" href="#validate"><code>validate</code></a></h2>
 <p>Checks the structural integrity and encodings of a BinaryCIF file: the
 MessagePack structure, every encoding chain, decoded column and mask lengths,
