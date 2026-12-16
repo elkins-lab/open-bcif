@@ -6,6 +6,8 @@
 
 - `Category.decode_columns()` in Python decodes several columns at once on all CPU cores; `to_dict()` and `to_pandas()` use it.
 - `Column::decode_string_table` and `Column::decode_mask` in Rust: decode a string column as its distinct strings plus per-row indices, without expanding it.
+- `packaging/conda/meta.yaml`: a conda recipe (for bioconda) that builds the Python package from the PyPI sdist.
+- PyPI badges in the README.
 - `benchmarks/`: a reproducible comparison of Python BinaryCIF readers on 100 random PDB entries plus three large ones, covering time, peak memory, and agreement of decoded values.
 
 ### Changed
