@@ -130,3 +130,79 @@ fn test_convert_invalid_format() {
 
     fs::remove_file(path).unwrap();
 }
+
+#[test]
+fn test_inspect_lists_categories() {
+    Command::cargo_bin("open-bcif")
+        .unwrap()
+        .args(["inspect", "tests/data/1crn.bcif"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("Block 1CRN (53 categories)"))
+        .stdout(predicate::str::is_match(r"atom_site\s+327\s+21").unwrap());
+}
+
+#[test]
+fn test_inspect_category_json() {
+    let output = Command::cargo_bin("open-bcif")
+        .unwrap()
+        .args([
+            "inspect",
+            "tests/data/1crn.bcif",
+            "-c",
+            "atom_site",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(value[0]["category"]["name"], "atom_site");
+}
+
+#[test]
+fn test_get_writes_csv_file_from_gzip_input() {
+    let dir = std::env::temp_dir().join(format!("open-bcif-get-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let gz = dir.join("1crn.bcif.gz");
+    let out = dir.join("atoms.csv");
+    {
+        use std::io::Write;
+        let mut encoder = flate2::write::GzEncoder::new(
+            fs::File::create(&gz).unwrap(),
+            flate2::Compression::default(),
+        );
+        encoder
+            .write_all(&fs::read("tests/data/1crn.bcif").unwrap())
+            .unwrap();
+        encoder.finish().unwrap();
+    }
+    Command::cargo_bin("open-bcif")
+        .unwrap()
+        .args([
+            "get",
+            gz.to_str().unwrap(),
+            "atom_site",
+            "-c",
+            "id,Cartn_x",
+            "-o",
+        ])
+        .arg(&out)
+        .assert()
+        .success()
+        .stdout(predicate::str::is_empty());
+    let text = fs::read_to_string(&out).unwrap();
+    assert!(text.starts_with("id,Cartn_x\n1,17.047\n"));
+    assert_eq!(text.lines().count(), 328);
+    fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn test_get_unknown_category_fails() {
+    Command::cargo_bin("open-bcif")
+        .unwrap()
+        .args(["get", "tests/data/1crn.bcif", "not_a_category"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("No category 'not_a_category'"));
+}

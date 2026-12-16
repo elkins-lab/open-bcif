@@ -4,6 +4,10 @@
 
 ### Added
 
+- `open-bcif inspect`: list blocks and categories (row and column counts), or one category's columns with type, missing-value count, and encoding chain; `--json` for machine-readable output.
+- `open-bcif get`: export a category as CSV, TSV, JSON, or JSON Lines, with optional block and column selection. Missing values are empty (CSV/TSV) or `null` (JSON). Exporting 3J3Q `atom_site` (2.4 million rows) takes about 1.7 s.
+- `Column::value_kind()` and `ValueKind` in Rust: a column's type, read from its encoding without decoding.
+- `inspect` and `get` accept gzip-compressed input.
 - `Category.decode_columns()` in Python decodes several columns at once on all CPU cores; `to_dict()` and `to_pandas()` use it.
 - `Column::decode_string_table` and `Column::decode_mask` in Rust: decode a string column as its distinct strings plus per-row indices, without expanding it.
 - `packaging/conda/meta.yaml`: a conda recipe (for bioconda) that builds the Python package from the PyPI sdist.
