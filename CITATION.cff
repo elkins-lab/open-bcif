@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: Elkins
     given-names: George
-version: 0.5.0
+version: 0.5.1
 doi: 10.5281/zenodo.21014222
 date-released: 2026-12-20
 license: MIT
