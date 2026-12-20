@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 /// Represents the root container of a BinaryCIF file.
 ///
 /// A `File` contains version and encoder metadata, followed by a list of `DataBlock`s.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct File {
     pub version: String,
@@ -18,7 +18,7 @@ pub struct File {
 /// A data block representing a collection of categories.
 ///
 /// Equivalent to a `data_` block in a text CIF file.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DataBlock {
     pub header: String,
@@ -28,7 +28,7 @@ pub struct DataBlock {
 /// A category holding a set of tabular data columns.
 ///
 /// Equivalent to a loop or category in a text CIF file (e.g. `_atom_site`).
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Category {
     pub name: String,
@@ -40,7 +40,7 @@ pub struct Category {
 ///
 /// Holds the actual encoded values in `data` and an optional `mask` which indicates
 /// the presence or absence of data for each row (e.g. `.` or `?` in text CIF).
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Column {
     pub name: String,

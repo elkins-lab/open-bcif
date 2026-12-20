@@ -5,11 +5,16 @@
 >>> atoms = f.block["atom_site"]
 >>> atoms["Cartn_x"][:3]
 array([17.047, 16.967, 15.685])
+>>> open_bcif.write("ca_only.bcif", {"atom_site": {"Cartn_x": atoms["Cartn_x"]}}, header="1CRN")
 """
 
 from __future__ import annotations
 
+import gzip
+import numbers
 import os
+import sys
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, BinaryIO, Iterable, Iterator, Union
 
 import numpy as np
@@ -21,6 +26,8 @@ if TYPE_CHECKING:
 
 __all__ = [
     "read",
+    "write",
+    "encode",
     "File",
     "Block",
     "Category",
@@ -71,6 +78,220 @@ def read(source: Source, categories: Iterable[str] | None = None) -> File:
     else:
         raw = _core.read_path(os.fspath(source), names)
     return File(raw)
+
+
+Data = Union["File", "Block", Mapping[str, Any]]
+
+
+def write(target: Union[str, "os.PathLike[str]", BinaryIO], data: Data, *, header: str | None = None) -> None:
+    """Write BinaryCIF to a path or a binary file object.
+
+    A path ending in ``.gz`` is gzip-compressed (``read()`` detects this
+    automatically). See :func:`encode` for what ``data`` and ``header`` can be.
+
+    Raises
+    ------
+    TypeError
+        If ``data`` or a column has an unsupported type.
+    ValueError
+        If the data can't be stored as BinaryCIF (for example, columns of
+        different lengths, or integers outside the int32/uint32 range).
+    """
+    content = encode(data, header=header)
+    if hasattr(target, "write"):
+        target.write(content)  # type: ignore[union-attr]
+        return
+    path = os.fspath(target)  # type: ignore[arg-type]
+    if os.fsdecode(path).endswith(".gz"):
+        content = gzip.compress(content, compresslevel=6)
+    with open(path, "wb") as f:
+        f.write(content)
+
+
+def encode(data: Data, *, header: str | None = None) -> bytes:
+    """Encode data as BinaryCIF bytes.
+
+    Each column gets a compact, lossless encoding chosen automatically: reading
+    the result gives back exactly the values written.
+
+    Parameters
+    ----------
+    data
+        One of:
+
+        - a :class:`File` or :class:`Block` from :func:`read`, to write all of
+          its blocks, or that block;
+        - a mapping ``{category_name: table}``, written as one data block named
+          ``header``.
+
+        A table is a :class:`Category` from :func:`read` (copied without
+        decoding), a pandas ``DataFrame``, or a mapping ``{column_name: values}``
+        where values are a numpy array, list, pandas ``Series``, or
+        :class:`Column`.
+    header
+        The data block's name (``data_1CRN`` in text CIF has header ``1CRN``).
+        Required for a mapping, optional for a :class:`Block` (to rename it),
+        and not allowed for a :class:`File`.
+
+    Notes
+    -----
+    Integer columns must fit in int32 or uint32. Floats are stored exactly.
+    Missing values (``.`` or ``?`` in CIF) come from a :class:`Column`'s mask,
+    from pandas missing values, and from ``None`` in lists or object arrays;
+    the last two are written as ``?``. ``NaN`` in a numpy float array is
+    stored as a value, not as missing.
+    """
+    writer = _core.Writer()
+    if isinstance(data, File):
+        if header is not None:
+            raise TypeError("header= can't be used when writing a File (each block keeps its own)")
+        for block in data:
+            _add_block(writer, block.header, block)
+    elif isinstance(data, Block):
+        _add_block(writer, data.header if header is None else header, data)
+    elif isinstance(data, Mapping):
+        if header is None:
+            raise TypeError(
+                "header= is required when writing a mapping of categories; it names the "
+                "data block (data_1CRN in text CIF has header '1CRN')"
+            )
+        _add_block(writer, header, data)
+    else:
+        raise TypeError(
+            f"expected a File, Block, or mapping of categories, got {type(data).__name__}"
+        )
+    return writer.finish()
+
+
+def _add_block(writer: Any, header: str, categories: Block | Mapping[str, Any]) -> None:
+    writer.add_block(str(header))
+    if isinstance(categories, Block):
+        items: Iterable[tuple[str, Any]] = ((c.name, c) for c in categories)
+    else:
+        items = categories.items()
+    for name, table in items:
+        _add_category(writer, str(name), table)
+
+
+def _add_category(writer: Any, name: str, table: Any) -> None:
+    if isinstance(table, Category):
+        writer.copy_category(name, table._raw, table._block, table._index)
+        return
+    if _is_pandas(table, "DataFrame"):
+        if table.columns.has_duplicates:
+            raise ValueError(f"category {name!r}: DataFrame has duplicate column names")
+        columns: Mapping[Any, Any] = {c: table[c] for c in table.columns}
+    elif isinstance(table, Mapping):
+        columns = table
+    else:
+        raise TypeError(
+            f"category {name!r}: expected a Category, DataFrame, or mapping of columns, "
+            f"got {type(table).__name__}"
+        )
+    if not columns:
+        raise ValueError(f"category {name!r} has no columns")
+    specs = []
+    rows = None
+    for column_name, values in columns.items():
+        spec = _column_spec(str(column_name), values)
+        if rows is None:
+            rows, first = spec[-1], str(column_name)
+        elif spec[-1] != rows:
+            raise ValueError(
+                f"category {name!r}: column {str(column_name)!r} has {spec[-1]} rows, "
+                f"but {first!r} has {rows}"
+            )
+        specs.append(spec[:-1])
+    writer.add_category(_strip(name), specs)
+
+
+def _is_pandas(value: Any, cls: str) -> bool:
+    pd = sys.modules.get("pandas")
+    return pd is not None and isinstance(value, getattr(pd, cls))
+
+
+def _missing_mask(missing: np.ndarray) -> np.ndarray | None:
+    if not missing.any():
+        return None
+    return np.where(missing, MASK_UNKNOWN, MASK_PRESENT).astype(np.uint8)
+
+
+def _column_spec(name: str, value: Any) -> tuple[str, str, Any, bytes | None, int]:
+    """``(name, kind, payload, mask, rows)`` for the extension's ``add_category``."""
+    mask: np.ndarray | None = None
+    if isinstance(value, Column):
+        values = np.asarray(value.values)
+        if value.mask is not None:
+            mask = np.asarray(value.mask, dtype=np.uint8)
+    elif _is_pandas(value, "Series"):
+        mask = _missing_mask(value.isna().to_numpy(dtype=bool))
+        kind = value.dtype.kind
+        if kind in "biu":
+            values = value.to_numpy(dtype=np.int64, na_value=0)
+        elif kind == "f":
+            values = value.to_numpy(dtype=np.float64, na_value=0.0)
+        else:
+            values = value.to_numpy(dtype=object, na_value=None)
+    elif isinstance(value, (list, tuple)):
+        # Typed by their items below: np.asarray would silently turn ["x", 1] into
+        # strings.
+        values = np.array(value, dtype=object)
+    else:
+        values = np.asarray(value)
+
+    if values.ndim != 1:
+        raise ValueError(f"column {name!r} must be one-dimensional, got shape {values.shape}")
+    if mask is not None and len(mask) != len(values):
+        raise ValueError(f"column {name!r} has {len(values)} rows but its mask has {len(mask)}")
+    if values.dtype == object:
+        values, mask = _from_objects(name, values, mask)
+
+    kind = values.dtype.kind
+    if kind in "biu":
+        if kind == "u" and values.size and values.max() > np.iinfo(np.int64).max:
+            raise ValueError(f"column {name!r} has integers too large for BinaryCIF")
+        payload: Any = np.ascontiguousarray(values, dtype=np.int64).tobytes()
+        kind_name = "int"
+    elif kind == "f":
+        payload = np.ascontiguousarray(values, dtype=np.float64).tobytes()
+        kind_name = "float"
+    elif kind in "UO":
+        payload = values.tolist()
+        kind_name = "str"
+    else:
+        raise TypeError(f"column {name!r}: unsupported dtype {values.dtype}")
+    mask_bytes = None if mask is None else mask.tobytes()
+    return name, kind_name, payload, mask_bytes, len(values)
+
+
+def _from_objects(
+    name: str, values: np.ndarray, mask: np.ndarray | None
+) -> tuple[np.ndarray, np.ndarray | None]:
+    """Type an object array by its non-``None`` items; ``None`` becomes missing."""
+    items = values.tolist()
+    if _core.is_text(items):
+        # The common case, checked in Rust, which also marks None rows missing.
+        return values, mask
+    missing = np.fromiter((v is None for v in items), dtype=bool, count=len(items))
+    if missing.any():
+        if mask is None:
+            mask = np.full(len(items), MASK_PRESENT, dtype=np.uint8)
+        else:
+            mask = mask.copy()
+        mask[missing & (mask == MASK_PRESENT)] = MASK_UNKNOWN
+    present = [v for v in items if v is not None]
+    if all(isinstance(v, str) for v in present):
+        typed = np.empty(len(items), dtype=object)
+        typed[:] = ["" if v is None else v for v in items]
+        return typed, mask
+    if all(isinstance(v, numbers.Integral) for v in present):
+        return np.array([0 if v is None else v for v in items], dtype=np.int64), mask
+    if all(isinstance(v, numbers.Real) for v in present):
+        return np.array([0.0 if v is None else v for v in items], dtype=np.float64), mask
+    kinds = sorted({type(v).__name__ for v in present})
+    raise TypeError(
+        f"column {name!r} mixes value types ({', '.join(kinds)}); convert it to one type first"
+    )
 
 
 def _strip(name: str) -> str:

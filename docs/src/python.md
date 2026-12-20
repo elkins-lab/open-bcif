@@ -1,6 +1,6 @@
 # Python
 
-Fast [BinaryCIF](https://github.com/molstar/BinaryCIF) reader for structural
+Fast [BinaryCIF](https://github.com/molstar/BinaryCIF) reader and writer for structural
 biology, backed by the [open-bcif](https://github.com/elkins-lab/open-bcif) Rust
 library. Columns decode straight to numpy arrays.
 
@@ -36,11 +36,52 @@ data = urllib.request.urlopen("https://models.rcsb.org/1crn.bcif").read()
 f = open_bcif.read(data)
 ```
 
+## Writing
+
+`open_bcif.write()` saves BinaryCIF. Each column gets a compact encoding chosen
+automatically, and reading the file back gives exactly the values written:
+
+```python
+import numpy as np
+import open_bcif
+
+f = open_bcif.read("1crn.bcif")
+atoms = f.block["atom_site"].to_pandas()
+backbone = atoms[(atoms["group_PDB"] == "ATOM") & atoms["label_atom_id"].isin(["N", "CA", "C", "O"])]
+
+open_bcif.write("1crn_backbone.bcif", {"atom_site": backbone}, header="1CRN")
+open_bcif.write("1crn_backbone.bcif.gz", {"atom_site": backbone}, header="1CRN")  # gzip
+```
+
+What you can write:
+
+- a `File` or `Block` from `read()`, to save it (or one block) again;
+- a mapping `{category: table}`, written as one data block named `header`.
+
+A table is a pandas `DataFrame`, a mapping `{column: values}` (numpy arrays, lists,
+pandas `Series`, or `Column` objects), or a `Category` from `read()`. A
+`Category` is copied without decoding, so picking categories out of a file is
+fast and exact:
+
+```python
+open_bcif.write("1crn_small.bcif", {"atom_site": f.block["atom_site"],
+                                    "entity": f.block["entity"]}, header="1CRN")
+```
+
+`open_bcif.encode(data, header=...)` returns the bytes instead of writing a file.
+
+Integer columns must fit in int32 (or uint32), the largest integers BinaryCIF
+stores. Missing values come from a `Column`'s mask, pandas missing values, and
+`None` in lists or object arrays; the last two are written as `?`. `NaN` in a
+numpy float array is a value, not a missing one.
+
 ## API
 
 | Object | What it gives you |
 |---|---|
 | `open_bcif.read(source, categories=None)` | A `File`. Raises `OSError` if the file can't be opened, `ValueError` if it isn't valid BinaryCIF. |
+| `open_bcif.write(target, data, header=None)` | Writes to a path (gzip if it ends in `.gz`) or binary file object. Raises `TypeError` for unsupported data, `ValueError` for data BinaryCIF can't store. |
+| `open_bcif.encode(data, header=None)` | The same, as `bytes`. |
 | `File` | `.version`, `.encoder`, `.blocks`, `.block` (the first block), `file["HEADER"]` or `file[0]` |
 | `Block` | `.header`, `.categories` (names), `block["atom_site"]`, `"atom_site" in block` |
 | `Category` | `.name`, `.row_count`, `.columns`, `cat["col"]` (numpy array), `cat.column("col")`, `cat.decode_columns()` (several columns at once, in parallel), `.to_dict()`, `.to_pandas()` |
