@@ -206,3 +206,36 @@ fn test_get_unknown_category_fails() {
         .failure()
         .stderr(predicate::str::contains("No category 'not_a_category'"));
 }
+
+#[test]
+fn test_convert_cif_to_bcif() {
+    let out = std::env::temp_dir().join(format!("open-bcif-cli-{}.bcif", std::process::id()));
+    Command::cargo_bin("open-bcif")
+        .unwrap()
+        .args([
+            "convert",
+            "tests/data/1crn.cif",
+            "--format",
+            "bcif",
+            "--output",
+        ])
+        .arg(&out)
+        .assert()
+        .success();
+    Command::cargo_bin("open-bcif")
+        .unwrap()
+        .arg("validate")
+        .arg(&out)
+        .assert()
+        .success();
+    Command::cargo_bin("open-bcif")
+        .unwrap()
+        .args(["inspect", "-c", "atom_site"])
+        .arg(&out)
+        .assert()
+        .success()
+        .stdout(
+            predicates::str::contains("Cartn_x").and(predicates::str::contains("FixedPoint(1000)")),
+        );
+    fs::remove_file(out).unwrap();
+}

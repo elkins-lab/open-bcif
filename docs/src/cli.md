@@ -75,9 +75,17 @@ open-bcif merge <INPUTS>... -o, --output <OUTPUT>
 
 ## `convert`
 
-Decodes a BinaryCIF file to text CIF. `cif` is currently the only supported
-output format.
+Converts between BinaryCIF and text CIF. With `-f cif`, decodes a BinaryCIF file
+to text CIF. With `-f bcif`, encodes a text mmCIF file (plain or `.cif.gz`) as
+BinaryCIF.
 
 ```bash
-open-bcif convert <INPUT> -o, --output <OUTPUT> -f, --format cif
+open-bcif convert <INPUT> -o, --output <OUTPUT> -f, --format <cif|bcif>
+open-bcif convert 1crn.cif.gz -o 1crn.bcif -f bcif
 ```
+
+Text CIF doesn't say which values are numbers, so `-f bcif` types each column by
+the [PDBx/mmCIF dictionary](https://mmcif.wwpdb.org/), as RCSB does: `int` and
+`float` items are stored as numbers and everything else as text. If a value in a
+numeric column isn't a number, that column is stored as text, so nothing is lost.
+An unquoted `.` or `?` is stored as a missing value; a quoted `'.'` stays text.
