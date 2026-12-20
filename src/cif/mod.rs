@@ -207,6 +207,7 @@ fn read_loop<'a>(
     if !keep {
         return Ok((None, next));
     }
+    options.check_rows(category, count / width)?;
 
     // Columns with a value their type can't hold become strings: read their values
     // again from the start of the loop.

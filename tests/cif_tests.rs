@@ -146,3 +146,14 @@ fn text_round_trip() {
     }
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn max_rows_limits_loops() {
+    let read = |options: ReadOptions| open_bcif::cif::read_path("tests/data/1crn.cif", &options);
+    assert!(read(ReadOptions::default().max_rows(327)).is_ok());
+    let err = read(ReadOptions::default().max_rows(326)).unwrap_err();
+    assert!(
+        format!("{err:#}").contains("atom_site has 327 rows"),
+        "{err:#}"
+    );
+}

@@ -144,6 +144,7 @@ impl DecodedColumn {
 #[derive(Debug, Clone, Default)]
 pub struct ReadOptions {
     categories: Option<Vec<String>>,
+    max_rows: Option<u32>,
 }
 
 impl ReadOptions {
@@ -160,6 +161,70 @@ impl ReadOptions {
                 .collect(),
         );
         self
+    }
+
+    /// Refuse files with a category of more than `max_rows` rows.
+    ///
+    /// BinaryCIF's run-length encoding can describe billions of rows in a few bytes,
+    /// so a small file can decode to far more memory than it occupies. Set a limit
+    /// when reading files you did not make, such as uploads. For BinaryCIF, each
+    /// column's declared `RunLength` sizes are also checked against the limit, so an
+    /// over-limit file fails while reading, before anything is decoded. Only the
+    /// categories kept by [`ReadOptions::categories`] are checked.
+    pub fn max_rows(mut self, limit: u32) -> Self {
+        self.max_rows = Some(limit);
+        self
+    }
+
+    /// Fail if `rows` is over the [`ReadOptions::max_rows`] limit.
+    pub(crate) fn check_rows(&self, category: &str, rows: usize) -> anyhow::Result<()> {
+        if let Some(limit) = self.max_rows {
+            anyhow::ensure!(
+                rows <= limit as usize,
+                "Category {} has {rows} rows, more than the limit of {limit} (max_rows)",
+                normalize_name(category)
+            );
+        }
+        Ok(())
+    }
+
+    /// Fail if a `RunLength` step in `column` would expand past the row limit.
+    fn check_column(&self, category: &str, column: &Column) -> anyhow::Result<()> {
+        let Some(limit) = self.max_rows else {
+            return Ok(());
+        };
+        // A string column's offsets hold one more entry than it has strings.
+        fn largest(chain: &[Encoding], limit: i64, worst: &mut Option<(i32, i64)>) {
+            for step in chain {
+                match step {
+                    Encoding::RunLength { src_size, .. } if i64::from(*src_size) > limit => {
+                        *worst = Some((*src_size, limit));
+                    }
+                    Encoding::StringArray {
+                        data_encoding,
+                        offset_encoding,
+                        ..
+                    } => {
+                        largest(data_encoding, limit, worst);
+                        largest(offset_encoding, limit + 1, worst);
+                    }
+                    _ => {}
+                }
+            }
+        }
+        let mut worst = None;
+        largest(&column.data.encoding, limit.into(), &mut worst);
+        if let Some(mask) = &column.mask {
+            largest(&mask.encoding, limit.into(), &mut worst);
+        }
+        if let Some((size, _)) = worst {
+            anyhow::bail!(
+                "Column {}.{} declares {size} values, more than the limit of {limit} (max_rows)",
+                normalize_name(category),
+                column.name
+            );
+        }
+        Ok(())
     }
 
     pub(crate) fn keeps(&self, category: &str) -> bool {
@@ -214,6 +279,10 @@ fn read_uncompressed<R: Read>(reader: R, options: &ReadOptions) -> anyhow::Resul
                 columns.push(parser.next_column()?);
             }
             if options.keeps(&header.name) {
+                options.check_rows(&header.name, header.row_count as usize)?;
+                for column in &columns {
+                    options.check_column(&header.name, column)?;
+                }
                 categories.push(Category {
                     name: header.name,
                     row_count: header.row_count,
@@ -629,6 +698,56 @@ mod tests {
         rmp::encode::write_str(&mut buf, "dataBlocks").unwrap();
         buf.extend_from_slice(blocks);
         buf
+    }
+
+    #[test]
+    fn max_rows_limits_kept_categories() {
+        let data = std::fs::read("tests/data/1crn.bcif").unwrap();
+        let limit = |n| ReadOptions::default().max_rows(n);
+        // atom_site, the largest category, has 327 rows.
+        assert!(read_bytes(&data, &limit(327)).is_ok());
+        let err = read_bytes(&data, &limit(326)).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("atom_site has 327 rows"),
+            "{err:#}"
+        );
+        // Categories that are skipped are not checked.
+        assert!(read_bytes(&data, &limit(1).categories(["entry"])).is_ok());
+    }
+
+    #[test]
+    fn max_rows_rejects_run_length_before_decoding() {
+        // One row that run-length encoding would expand to a billion values.
+        let column = Column {
+            name: "x".into(),
+            data: EncodedData {
+                encoding: vec![
+                    Encoding::RunLength {
+                        src_size: 1 << 30,
+                        src_type: 3,
+                    },
+                    Encoding::ByteArray { data_type: 3 },
+                ],
+                data: serde_bytes::ByteBuf::from([7i32, 1 << 30].map(i32::to_le_bytes).concat()),
+            },
+            mask: None,
+        };
+        let file = File::new(vec![DataBlock {
+            header: "A".into(),
+            categories: vec![Category {
+                name: "_a".into(),
+                row_count: 1,
+                columns: vec![column],
+            }],
+        }]);
+        let data = file.to_bytes().unwrap();
+        let err = read_bytes(&data, &ReadOptions::default().max_rows(1000)).unwrap_err();
+        assert!(
+            format!("{err:#}").contains("a.x declares 1073741824 values"),
+            "{err:#}"
+        );
+        // Without a limit the file reads; decoding it is the caller's choice.
+        assert!(read_bytes(&data, &ReadOptions::default()).is_ok());
     }
 
     #[test]

@@ -51,7 +51,12 @@ MASK_UNKNOWN = 2
 Source = Union[str, "os.PathLike[str]", bytes, bytearray, memoryview, BinaryIO]
 
 
-def read(source: Source, categories: Iterable[str] | None = None) -> File:
+def read(
+    source: Source,
+    categories: Iterable[str] | None = None,
+    *,
+    max_rows: int | None = None,
+) -> File:
     """Read a BinaryCIF file.
 
     Parameters
@@ -63,6 +68,11 @@ def read(source: Source, categories: Iterable[str] | None = None) -> File:
         If given, keep only these categories (for example ``["atom_site"]``).
         Others are skipped while reading, which saves memory. The leading
         underscore is optional.
+    max_rows
+        If given, raise ``ValueError`` for a file with a category of more than
+        this many rows. Run-length encoding can describe billions of rows in a
+        few bytes, so set a limit when reading files you did not make, such as
+        uploads; over-limit files fail before anything is decoded.
 
     Raises
     ------
@@ -73,15 +83,20 @@ def read(source: Source, categories: Iterable[str] | None = None) -> File:
     """
     names = None if categories is None else [str(c) for c in categories]
     if isinstance(source, (bytes, bytearray, memoryview)):
-        raw = _core.read_bytes(bytes(source), names)
+        raw = _core.read_bytes(bytes(source), names, max_rows)
     elif hasattr(source, "read"):
-        raw = _core.read_bytes(source.read(), names)
+        raw = _core.read_bytes(source.read(), names, max_rows)
     else:
-        raw = _core.read_path(os.fspath(source), names)
+        raw = _core.read_path(os.fspath(source), names, max_rows)
     return File(raw)
 
 
-def read_cif(source: Source, categories: Iterable[str] | None = None) -> File:
+def read_cif(
+    source: Source,
+    categories: Iterable[str] | None = None,
+    *,
+    max_rows: int | None = None,
+) -> File:
     """Read a text mmCIF file, such as the ``.cif`` files the PDB distributes.
 
     The result is the same kind of :class:`File` that :func:`read` returns, so
@@ -100,6 +115,9 @@ def read_cif(source: Source, categories: Iterable[str] | None = None) -> File:
     categories
         If given, keep only these categories (for example ``["atom_site"]``).
         Others are skipped, which is faster. The leading underscore is optional.
+    max_rows
+        If given, raise ``ValueError`` for a file with a category of more than
+        this many rows.
 
     Raises
     ------
@@ -110,11 +128,11 @@ def read_cif(source: Source, categories: Iterable[str] | None = None) -> File:
     """
     names = None if categories is None else [str(c) for c in categories]
     if isinstance(source, (bytes, bytearray, memoryview)):
-        raw = _core.read_cif_bytes(bytes(source), names)
+        raw = _core.read_cif_bytes(bytes(source), names, max_rows)
     elif hasattr(source, "read"):
-        raw = _core.read_cif_bytes(source.read(), names)
+        raw = _core.read_cif_bytes(source.read(), names, max_rows)
     else:
-        raw = _core.read_cif_path(os.fspath(source), names)
+        raw = _core.read_cif_path(os.fspath(source), names, max_rows)
     return File(raw)
 
 

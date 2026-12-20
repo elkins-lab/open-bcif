@@ -3,29 +3,25 @@
 //! Any input may be rejected with an error, but none may panic. Every column that
 //! decodes must also survive a re-encode and decode with the same values.
 //!
-//! Run-length encoding can legitimately turn a few bytes into gigabytes, so columns
-//! whose run-length steps declare more than `MAX_RUN_LENGTH` values are skipped.
+//! Run-length encoding can legitimately turn a few bytes into gigabytes, so files
+//! are read with a `max_rows` limit, as a service reading uploads would.
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
 use open_bcif::document::{self, ColumnValues, DecodedColumn, ReadOptions};
 use open_bcif::encoding::decoders::decode_encoded;
-use open_bcif::encoding::{EncodedData, Encoding};
 use open_bcif::streaming::Column;
 
-const MAX_RUN_LENGTH: i32 = 1 << 20;
+const MAX_ROWS: u32 = 1 << 20;
 
 fuzz_target!(|data: &[u8]| {
-    let Ok(file) = document::read_bytes(data, &ReadOptions::default()) else {
+    let Ok(file) = document::read_bytes(data, &ReadOptions::default().max_rows(MAX_ROWS)) else {
         return;
     };
     for block in &file.data_blocks {
         for category in &block.categories {
             let rows = category.row_count as usize;
             for column in &category.columns {
-                if expands(&column.data) || column.mask.as_ref().is_some_and(expands) {
-                    continue;
-                }
                 let _ = column.value_kind();
                 // The command-line `validate` and `convert` commands decode this way.
                 let _ = decode_encoded(&column.data.data, &column.data.encoding);
@@ -67,19 +63,4 @@ fn round_trip(decoded: &DecodedColumn, rows: usize) {
             (a, b) => panic!("type changed from {a:?} to {b:?}"),
         }
     }
-}
-
-fn expands(data: &EncodedData) -> bool {
-    fn chain(encoding: &[Encoding]) -> bool {
-        encoding.iter().any(|step| match step {
-            Encoding::RunLength { src_size, .. } => *src_size > MAX_RUN_LENGTH,
-            Encoding::StringArray {
-                data_encoding,
-                offset_encoding,
-                ..
-            } => chain(data_encoding) || chain(offset_encoding),
-            _ => false,
-        })
-    }
-    chain(&data.encoding)
 }

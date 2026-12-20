@@ -29,8 +29,9 @@ replay it with `cargo fuzz run <target> <file>`, then add a unit test for it.
 CI fuzzes each target for 2 minutes on pull requests that touch the library, and
 for 20 minutes every Monday.
 
-## Known limit
+## Row limit
 
 Run-length encoding can legitimately expand a few bytes into gigabytes (a file
-can declare billions of identical rows). The reader decodes such files as asked,
-so `bcif_read` skips columns whose run-length steps declare more than 2^20 values.
+can declare billions of identical rows). `bcif_read` reads with
+`ReadOptions::max_rows(1 << 20)`, as a service reading untrusted files should, so
+such files are rejected before decoding.
