@@ -9,7 +9,36 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21014222.svg)](https://doi.org/10.5281/zenodo.21014222)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-`open-bcif` is a streaming toolkit and Rust library for validating, splitting, merging, and converting BinaryCIF (BCIF) files, the binary MessagePack encoding of mmCIF used by the PDB. It reads files one category at a time, so memory use is bounded by the largest category rather than by the whole file.
+`open-bcif` reads BinaryCIF (BCIF), the binary MessagePack encoding of mmCIF that the PDB distributes, straight into numpy arrays and pandas DataFrames. It also includes a command-line tool and Rust library for validating, splitting, merging, and converting BCIF files. It reads files one category at a time, so memory use is bounded by the largest category rather than by the whole file.
+
+## Quick Start (Python)
+
+```bash
+pip install open-bcif            # numpy only
+pip install "open-bcif[pandas]"  # adds Category.to_pandas()
+```
+
+Fetch any PDB entry by its ID and read its atoms:
+
+```python
+import urllib.request
+import open_bcif
+
+pdb_id = "4hhb"
+f = open_bcif.read(urllib.request.urlopen(f"https://models.rcsb.org/{pdb_id}.bcif"))
+atoms = f.block["atom_site"]
+print(len(atoms))                                           # 4779
+xyz = atoms["Cartn_x"], atoms["Cartn_y"], atoms["Cartn_z"]  # float64 numpy arrays
+df = atoms.to_pandas()                                      # one row per atom
+```
+
+Local files work the same way. Pass `categories` to skip everything else while reading:
+
+```python
+f = open_bcif.read("1crn.bcif.gz", categories=["atom_site"])  # .bcif or .bcif.gz
+```
+
+See the [Python guide](https://elkins-lab.github.io/open-bcif/python.html) for the full API.
 
 ---
 
@@ -25,91 +54,14 @@
 
 ## Features
 
+- **Python**: `pip install open-bcif` reads BinaryCIF straight into numpy arrays and pandas DataFrames.
 - **Inspect**: List a file's blocks and categories, or one category's columns with their types and encodings.
 - **Get**: Export a category as CSV, TSV, JSON, or JSON Lines.
 - **Validate**: Check the structural integrity and encodings of a BCIF file.
 - **Split**: Write each data block of a BCIF file to its own file.
 - **Merge**: Combine the data blocks of several BCIF files into one file.
 - **Convert**: Decode BCIF to text CIF.
-- **Python**: `pip install open-bcif` reads BinaryCIF straight into numpy arrays and pandas DataFrames.
 - **Rust library**: Typed column access (`open_bcif::document`) plus the streaming parser and writer (see [docs.rs](https://docs.rs/open-bcif)).
-
-## Installation
-
-### Via Cargo (Recommended)
-
-If you have [Rust](https://rustup.rs/) installed, you can install `open-bcif` directly from [crates.io](https://crates.io/):
-
-```bash
-cargo install open-bcif
-```
-
-### Pre-built Binaries
-
-Download the latest pre-compiled binaries for Linux, macOS, and Windows from the [GitHub Releases](https://github.com/elkins-lab/open-bcif/releases) page.
-
-1.  Download the binary for your platform.
-2.  Make it executable (Linux/macOS): `chmod +x open-bcif-*`
-3.  Move it to your PATH (e.g., `/usr/local/bin`).
-
-### From Source
-
-```bash
-git clone https://github.com/elkins-lab/open-bcif.git
-cd open-bcif
-cargo install --path .
-```
-
-## Usage
-
-### Inspect a File
-```bash
-open-bcif inspect structure.bcif                # blocks, categories, row counts
-open-bcif inspect structure.bcif -c atom_site   # columns, types, missing values, encodings
-```
-
-### Export a Category
-```bash
-open-bcif get structure.bcif atom_site > atoms.csv
-open-bcif get structure.bcif.gz entity -f json
-```
-
-### Validate a File
-```bash
-open-bcif validate structure.bcif
-```
-
-### Split a File
-```bash
-open-bcif split large_entry.bcif --output-dir ./parts
-```
-
-### Merge Files
-```bash
-open-bcif merge part1.bcif part2.bcif --output merged.bcif
-```
-
-### Convert to Text CIF
-```bash
-open-bcif convert structure.bcif --output structure.cif --format cif
-```
-
-## Python
-
-```bash
-pip install open-bcif
-```
-
-```python
-import open_bcif
-
-f = open_bcif.read("1crn.bcif", categories=["atom_site"])  # .bcif.gz works too
-atoms = f.block["atom_site"]
-xyz = atoms["Cartn_x"], atoms["Cartn_y"], atoms["Cartn_z"]  # float64 numpy arrays
-df = atoms.to_pandas()                                      # needs pandas
-```
-
-See the [Python guide](https://elkins-lab.github.io/open-bcif/python.html) for the full API.
 
 ## Performance
 
@@ -119,7 +71,69 @@ Decoding `atom_site` from 100 random PDB entries, plus three large ones up to 2.
 million atoms. All readers decode identical values. Methodology, memory use, and
 how to reproduce: [benchmarks/](benchmarks/README.md).
 
+## Command-Line Tool
+
+### Installation
+
+Download a pre-built binary for Linux, macOS, or Windows from the [GitHub Releases](https://github.com/elkins-lab/open-bcif/releases) page:
+
+1.  Download the binary for your platform.
+2.  Make it executable (Linux/macOS): `chmod +x open-bcif-*`
+3.  Move it to your PATH (e.g., `/usr/local/bin`).
+
+Or, if you have [Rust](https://rustup.rs/) installed, install it from [crates.io](https://crates.io/crates/open-bcif):
+
+```bash
+cargo install open-bcif
+```
+
+To build from source:
+
+```bash
+git clone https://github.com/elkins-lab/open-bcif.git
+cd open-bcif
+cargo install --path .
+```
+
+### Usage
+
+#### Inspect a File
+```bash
+open-bcif inspect structure.bcif                # blocks, categories, row counts
+open-bcif inspect structure.bcif -c atom_site   # columns, types, missing values, encodings
+```
+
+#### Export a Category
+```bash
+open-bcif get structure.bcif atom_site > atoms.csv
+open-bcif get structure.bcif.gz entity -f json
+```
+
+#### Validate a File
+```bash
+open-bcif validate structure.bcif
+```
+
+#### Split a File
+```bash
+open-bcif split large_entry.bcif --output-dir ./parts
+```
+
+#### Merge Files
+```bash
+open-bcif merge part1.bcif part2.bcif --output merged.bcif
+```
+
+#### Convert to Text CIF
+```bash
+open-bcif convert structure.bcif --output structure.cif --format cif
+```
+
 ## Rust Library
+
+```bash
+cargo add open-bcif
+```
 
 ```rust
 use open_bcif::document::{read_path, ColumnValues, ReadOptions};
