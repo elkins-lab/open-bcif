@@ -36,6 +36,24 @@ data = urllib.request.urlopen("https://models.rcsb.org/1crn.bcif").read()
 f = open_bcif.read(data)
 ```
 
+## Reading text mmCIF
+
+`open_bcif.read_cif()` reads the text `.cif` files the PDB distributes (plain or
+`.cif.gz`) into the same `File` that `read()` returns:
+
+```python
+f = open_bcif.read_cif("1crn.cif.gz", categories=["atom_site"])
+atoms = f.block["atom_site"]
+x = atoms["Cartn_x"]                       # float64, as in the PDB's BinaryCIF files
+open_bcif.write("1crn.bcif", f)            # convert to BinaryCIF
+```
+
+Text CIF doesn't say which values are numbers, so columns are typed by the
+PDBx/mmCIF dictionary, as in the PDB's own BinaryCIF files: `int` and `float`
+items become `int64` and `float64` arrays, and everything else is text. A numeric
+column holding a value that isn't a number is kept as text, so nothing is lost.
+An unquoted `.` or `?` is a missing value; a quoted `'.'` is the string `"."`.
+
 ## Writing
 
 `open_bcif.write()` saves BinaryCIF. Each column gets a compact encoding chosen
@@ -80,6 +98,7 @@ numpy float array is a value, not a missing one.
 | Object | What it gives you |
 |---|---|
 | `open_bcif.read(source, categories=None)` | A `File`. Raises `OSError` if the file can't be opened, `ValueError` if it isn't valid BinaryCIF. |
+| `open_bcif.read_cif(source, categories=None)` | A `File` from text mmCIF (`.cif` or `.cif.gz`), typed by the PDBx/mmCIF dictionary. Raises `OSError` or `ValueError` like `read()`. |
 | `open_bcif.write(target, data, header=None)` | Writes to a path (gzip if it ends in `.gz`) or binary file object. Raises `TypeError` for unsupported data, `ValueError` for data BinaryCIF can't store. |
 | `open_bcif.encode(data, header=None)` | The same, as `bytes`. |
 | `File` | `.version`, `.encoder`, `.blocks`, `.block` (the first block), `file["HEADER"]` or `file[0]` |

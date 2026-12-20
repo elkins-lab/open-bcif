@@ -2,7 +2,9 @@
 //!
 //! ```no_run
 //! fn main() -> anyhow::Result<()> {
-//!     let file = open_bcif::cif::read_path("1crn.cif.gz")?; // plain or gzip-compressed
+//!     use open_bcif::document::ReadOptions;
+//!     // Plain or gzip-compressed. Options can keep only some categories.
+//!     let file = open_bcif::cif::read_path("1crn.cif.gz", &ReadOptions::default())?;
 //!     file.write_path("1crn.bcif")?;
 //!     Ok(())
 //! }
@@ -23,7 +25,7 @@ mod types;
 
 pub use types::DICTIONARY_VERSION;
 
-use crate::document::{normalize_name, ValueKind, MASK_PRESENT};
+use crate::document::{normalize_name, ReadOptions, ValueKind, MASK_PRESENT};
 use crate::encoding::encoders;
 use crate::streaming::{Category, Column, DataBlock, File};
 use anyhow::Context;
@@ -51,20 +53,23 @@ pub fn item_kind(category: &str, item: &str) -> ValueKind {
 }
 
 /// Read a text mmCIF file (plain or gzip-compressed) and encode it as BinaryCIF.
-pub fn read_path(path: impl AsRef<Path>) -> anyhow::Result<File> {
+///
+/// With a category filter in `options`, other categories are skipped: read, but not
+/// typed or encoded.
+pub fn read_path(path: impl AsRef<Path>, options: &ReadOptions) -> anyhow::Result<File> {
     let path = path.as_ref();
     let data = std::fs::read(path).with_context(|| format!("Failed to read {}", path.display()))?;
-    read_bytes(&data).with_context(|| format!("Failed to convert {}", path.display()))
+    read_bytes(&data, options).with_context(|| format!("Failed to convert {}", path.display()))
 }
 
-/// Encode text mmCIF (plain or gzip-compressed bytes) as BinaryCIF.
-pub fn read_bytes(data: &[u8]) -> anyhow::Result<File> {
+/// Encode text mmCIF (plain or gzip-compressed bytes) as BinaryCIF. See [`read_path`].
+pub fn read_bytes(data: &[u8], options: &ReadOptions) -> anyhow::Result<File> {
     if data.starts_with(&[0x1f, 0x8b]) {
         let mut text = String::new();
         MultiGzDecoder::new(data)
             .read_to_string(&mut text)
             .context("Input is gzip-compressed but not valid UTF-8 text")?;
-        return parse(&text);
+        return parse(&text, options);
     }
     let text = std::str::from_utf8(data).map_err(|e| {
         let line = data[..e.valid_up_to()]
@@ -74,11 +79,11 @@ pub fn read_bytes(data: &[u8]) -> anyhow::Result<File> {
             + 1;
         anyhow::anyhow!("Input is not valid UTF-8 text (line {line})")
     })?;
-    parse(text)
+    parse(text, options)
 }
 
-/// Encode text mmCIF as BinaryCIF.
-pub fn parse(text: &str) -> anyhow::Result<File> {
+/// Encode text mmCIF as BinaryCIF. See [`read_path`].
+pub fn parse(text: &str, options: &ReadOptions) -> anyhow::Result<File> {
     // CIF treats CR, LF, and CRLF alike as line breaks. Normalize them so values in
     // text fields don't depend on how the file was saved.
     let normalized;
@@ -112,8 +117,10 @@ pub fn parse(text: &str) -> anyhow::Result<File> {
                 let current = block
                     .as_mut()
                     .with_context(|| format!("line {line}: loop_ before any data_ block"))?;
-                let (category, next) = read_loop(&mut lexer)?;
-                current.add_loop(category)?;
+                let (category, next) = read_loop(&mut lexer, options)?;
+                if let Some(category) = category {
+                    current.add_loop(category)?;
+                }
                 pending = next;
             }
             Token::Tag(tag) => {
@@ -124,7 +131,10 @@ pub fn parse(text: &str) -> anyhow::Result<File> {
                     Some(value @ (Token::Value(_) | Token::Missing(_))) => value,
                     _ => anyhow::bail!("line {line}: {tag} has no value"),
                 };
-                current.add_pair(tag, value)?;
+                let (name, _) = split_tag(tag).with_context(|| format!("line {line}"))?;
+                if options.keeps(name) {
+                    current.add_pair(tag, value)?;
+                }
             }
             Token::Value(_) | Token::Missing(_) => {
                 anyhow::bail!("line {line}: value without a tag")
@@ -149,10 +159,13 @@ fn split_tag(tag: &str) -> anyhow::Result<(&str, &str)> {
         .with_context(|| format!("{tag} is not an mmCIF tag (expected _category.item)"))
 }
 
-/// Read a loop after its `loop_`. Returns the encoded category and the token that
-/// ended the loop, if any.
+/// Read a loop after its `loop_`. Returns the encoded category (`None` if `options`
+/// skips it) and the token that ended the loop, if any.
 #[allow(clippy::manual_is_multiple_of)] // Keep compatibility with Rust versions before is_multiple_of stabilized.
-fn read_loop<'a>(lexer: &mut Lexer<'a>) -> anyhow::Result<(Category, Option<Token<'a>>)> {
+fn read_loop<'a>(
+    lexer: &mut Lexer<'a>,
+    options: &ReadOptions,
+) -> anyhow::Result<(Option<Category>, Option<Token<'a>>)> {
     let line = lexer.line();
     let mut category = None;
     let mut columns: Vec<ColumnBuilder> = Vec::new();
@@ -177,10 +190,13 @@ fn read_loop<'a>(lexer: &mut Lexer<'a>) -> anyhow::Result<(Category, Option<Toke
         anyhow::bail!("line {line}: loop_ has no tags");
     };
 
+    let keep = options.keeps(category);
     let width = columns.len();
     let mut count = 0usize;
     while let Some(value @ (Token::Value(_) | Token::Missing(_))) = next {
-        columns[count % width].push(value);
+        if keep {
+            columns[count % width].push(value);
+        }
         count += 1;
         next = lexer.next_token()?;
     }
@@ -188,6 +204,9 @@ fn read_loop<'a>(lexer: &mut Lexer<'a>) -> anyhow::Result<(Category, Option<Toke
         count % width == 0,
         "line {line}: loop of {category} has {count} values, not a multiple of its {width} columns"
     );
+    if !keep {
+        return Ok((None, next));
+    }
 
     // Columns with a value their type can't hold become strings: read their values
     // again from the start of the loop.
@@ -206,7 +225,7 @@ fn read_loop<'a>(lexer: &mut Lexer<'a>) -> anyhow::Result<(Category, Option<Toke
             }
         }
     }
-    Ok((encode_category(category, columns)?, next))
+    Ok((Some(encode_category(category, columns)?), next))
 }
 
 fn encode_category(name: &str, columns: Vec<ColumnBuilder>) -> anyhow::Result<Category> {
@@ -456,7 +475,7 @@ mod tests {
     #[test]
     fn converts_loops_and_pairs() {
         let text = "data_TEST\n_cell.length_a 10.5\n_cell.entry_id TEST\nloop_\n_atom_site.id\n_atom_site.Cartn_x\n_atom_site.label_atom_id\n_atom_site.label_seq_id\n1 1.5 N 1\n2 . CA ?\n3 -2.25 '.' 2\n";
-        let file = parse(text).unwrap();
+        let file = parse(text, &ReadOptions::default()).unwrap();
         assert_eq!(file.data_blocks[0].header, "TEST");
         let names: Vec<_> = file.data_blocks[0]
             .categories
@@ -485,7 +504,7 @@ mod tests {
     #[test]
     fn non_numeric_values_keep_the_column_as_text() {
         let text = "data_T\nloop_\n_cell.length_a\n_cell.length_b\n1.5 7\n'2.0(3)' 8\n_refine.ls_R_factor_obs 0.2(1)\n";
-        let file = parse(text).unwrap();
+        let file = parse(text, &ReadOptions::default()).unwrap();
         assert_eq!(
             decode(&file, "cell", "length_a").values,
             ColumnValues::Str(vec!["1.5".into(), "2.0(3)".into()])
@@ -503,7 +522,7 @@ mod tests {
     #[test]
     fn integers_outside_bcif_range_become_text() {
         let text = "data_T\nloop_\n_atom_site.id\n-1\n3000000000\n";
-        let file = parse(text).unwrap();
+        let file = parse(text, &ReadOptions::default()).unwrap();
         assert_eq!(
             decode(&file, "atom_site", "id").values,
             ColumnValues::Str(vec!["-1".into(), "3000000000".into()])
@@ -511,8 +530,24 @@ mod tests {
     }
 
     #[test]
+    fn category_filter_skips_other_categories() {
+        let text = "data_T\n_cell.length_a 1\n_entry.id T\nloop_\n_atom_site.id\n1\n2\nloop_\n_atom_type.symbol\nC\n";
+        let options = ReadOptions::default().categories(["atom_site", "_entry"]);
+        let file = parse(text, &options).unwrap();
+        let names: Vec<_> = file.data_blocks[0]
+            .categories
+            .iter()
+            .map(|c| c.name.as_str())
+            .collect();
+        assert_eq!(names, ["_entry", "_atom_site"]);
+        // Skipped loops are still checked for well-formed values.
+        let bad = "data_T\nloop_\n_x.a\n_x.b\n1 2 3\n";
+        assert!(parse(bad, &ReadOptions::default().categories(["y"])).is_err());
+    }
+
+    #[test]
     fn multiple_blocks() {
-        let file = parse("data_A\n_x.y 1\ndata_B\n_x.y 2\n").unwrap();
+        let file = parse("data_A\n_x.y 1\ndata_B\n_x.y 2\n", &ReadOptions::default()).unwrap();
         let headers: Vec<_> = file.data_blocks.iter().map(|b| b.header.as_str()).collect();
         assert_eq!(headers, ["A", "B"]);
     }
@@ -531,7 +566,7 @@ mod tests {
             ("data_A\nloop_\n_x.a\n_x.a\n1 2\n", "two columns"),
             ("", "no data_ block"),
         ] {
-            let error = format!("{:#}", parse(text).unwrap_err());
+            let error = format!("{:#}", parse(text, &ReadOptions::default()).unwrap_err());
             assert!(error.contains(message), "{text:?}: {error}");
         }
     }
@@ -542,7 +577,7 @@ mod tests {
         use std::io::Write;
         let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
         encoder.write_all(b"data_GZ\n_x.y 1\n").unwrap();
-        let file = read_bytes(&encoder.finish().unwrap()).unwrap();
+        let file = read_bytes(&encoder.finish().unwrap(), &ReadOptions::default()).unwrap();
         assert_eq!(file.data_blocks[0].header, "GZ");
     }
 }

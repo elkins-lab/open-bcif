@@ -8,7 +8,7 @@ use open_bcif::streaming::File;
 const ENTRIES: [&str; 2] = ["1crn", "1ubq"];
 
 fn converted(entry: &str) -> File {
-    open_bcif::cif::read_path(format!("tests/data/{entry}.cif")).unwrap()
+    open_bcif::cif::read_path(format!("tests/data/{entry}.cif"), &ReadOptions::default()).unwrap()
 }
 
 fn rcsb(entry: &str) -> File {
@@ -81,10 +81,16 @@ fn line_endings_do_not_matter() {
     // Mac line endings converts to the same BinaryCIF.
     let text = std::fs::read_to_string("tests/data/1crn.cif").unwrap();
     assert!(!text.contains('\r'), "fixture should have LF line endings");
-    let lf = open_bcif::cif::parse(&text).unwrap().to_bytes().unwrap();
+    let lf = open_bcif::cif::parse(&text, &ReadOptions::default())
+        .unwrap()
+        .to_bytes()
+        .unwrap();
     for ending in ["\r\n", "\r"] {
         let other = text.replace('\n', ending);
-        let converted = open_bcif::cif::parse(&other).unwrap().to_bytes().unwrap();
+        let converted = open_bcif::cif::parse(&other, &ReadOptions::default())
+            .unwrap()
+            .to_bytes()
+            .unwrap();
         assert!(
             converted == lf,
             "{ending:?} line endings changed the output"
@@ -123,7 +129,7 @@ fn text_round_trip() {
             "cif",
         )
         .unwrap();
-        let second = open_bcif::cif::read_path(&text).unwrap();
+        let second = open_bcif::cif::read_path(&text, &ReadOptions::default()).unwrap();
         for (a, b) in first.data_blocks[0]
             .categories
             .iter()
