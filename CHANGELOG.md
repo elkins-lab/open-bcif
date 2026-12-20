@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+### Added
+
+- BinaryCIF encoder (`open_bcif::encoding::encoders`): picks a compact, lossless encoding chain for each column, as Mol* does. Integers try `Delta`, `RunLength`, both, or neither, with `IntegerPacking` when smaller. Floats use `FixedPoint` with the fewest decimal digits that reproduce every value exactly, or raw `Float64`. Strings use `StringArray`. Masks are omitted when every value is present.
+- Writing in Rust: `Category::encode` and `Column::encode` turn `DecodedColumn`s into encoded columns, and `File::new`, `File::write_to`, `File::write_path`, and `File::to_bytes` write the file. Values in rows the mask marks missing are stored as `0`, `0.0`, or `""`.
+- `examples/reencode.rs`: decode and re-encode a whole file. On the three test entries, the output is about 30% smaller than the RCSB and PDBe originals, and biotite, python-mmcif, and Mol* read the same values from it as from the originals.
+
 ### Changed
 
 - The CLI's dependencies (`clap`, `env_logger`, `indicatif`, `serde_json`, `csv`) are now behind a default `cli` feature, which also gates the `open-bcif` binary and the `commands` module. Rust users who only need `document`, `streaming`, and `encoding` can set `default-features = false` to skip them. The Python package now builds this way: its extension dropped from 78 dependency crates to 40.

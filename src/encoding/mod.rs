@@ -1,4 +1,5 @@
 pub mod decoders;
+pub mod encoders;
 pub(crate) mod typed;
 
 use serde::{Deserialize, Serialize};

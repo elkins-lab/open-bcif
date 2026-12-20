@@ -61,7 +61,7 @@ See the [Python guide](https://elkins-lab.github.io/open-bcif/python.html) for t
 - **Split**: Write each data block of a BCIF file to its own file.
 - **Merge**: Combine the data blocks of several BCIF files into one file.
 - **Convert**: Decode BCIF to text CIF.
-- **Rust library**: Typed column access (`open_bcif::document`) plus the streaming parser and writer (see [docs.rs](https://docs.rs/open-bcif)).
+- **Rust library**: Typed column access and lossless BinaryCIF writing (`open_bcif::document`), plus the streaming parser (see [docs.rs](https://docs.rs/open-bcif)).
 
 ## Performance
 
@@ -144,6 +144,23 @@ if let ColumnValues::Float(x) = atoms.decode_column("Cartn_x")?.unwrap().values 
     println!("{} atoms, first x = {}", x.len(), x[0]);
 }
 ```
+
+Write BinaryCIF from decoded columns. Each column gets a compact encoding chosen
+automatically, and decoding gives back exactly the values written:
+
+```rust
+use open_bcif::streaming::{Category, DataBlock, File};
+
+let x = atoms.decode_column("Cartn_x")?.unwrap();
+let block = DataBlock {
+    header: "1CRN".into(),
+    categories: vec![Category::encode("atom_site", &[x])?],
+};
+File::new(vec![block]).write_path("x_only.bcif")?;
+```
+
+[`examples/reencode.rs`](examples/reencode.rs) re-encodes a whole file this way. On the test
+entries, the output is about 30% smaller than the RCSB and PDBe originals.
 
 ## Architecture
 
