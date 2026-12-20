@@ -1,5 +1,17 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- The CLI's dependencies (`clap`, `env_logger`, `indicatif`, `serde_json`, `csv`) are now behind a default `cli` feature, which also gates the `open-bcif` binary and the `commands` module. Rust users who only need `document`, `streaming`, and `encoding` can set `default-features = false` to skip them. The Python package now builds this way: its extension dropped from 78 dependency crates to 40.
+- Removed the unused `log` dependency.
+- CI also runs Clippy and the tests with `--no-default-features`.
+
+### Fixed
+
+- The compliance tests passed silently when a fixture file was missing. They now fail, and they also validate the PDBe-encoded `1crn_pdbe.bcif`.
+
 ## [0.4.0] - 2026-12-15
 
 ### Added
