@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Fuzz targets for both parsers (`fuzz/`, see `fuzz/README.md`): `bcif_read` reads and decodes BinaryCIF and checks that decoded columns re-encode to the same values; `cif_parse` parses text mmCIF and checks that the result writes BinaryCIF that reads back. CI fuzzes each for 2 minutes on pull requests and 20 minutes weekly.
+
+### Fixed
+
+- The text mmCIF parser looped forever, using memory until it ran out, on a form feed character outside a quoted value. Whitespace is now only space, tab, CR, and LF, as CIF defines it, so a form feed is part of a value.
+- Reading BinaryCIF no longer reserves memory for counts and lengths declared in the file (data blocks, categories, columns, string lengths, `RunLength` and `IntegerPacking` `srcSize`) before the data is checked. A file of a few bytes could ask for hundreds of gigabytes, which aborts the process where the system refuses the reservation.
+
 ## [0.5.0] - 2026-12-20
 
 ### Added

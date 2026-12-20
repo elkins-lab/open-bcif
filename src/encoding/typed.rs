@@ -172,7 +172,7 @@ fn run_length(values: Numbers, src_size: i32) -> anyhow::Result<Numbers> {
             pairs.len() % 2 == 0,
             "RunLength input must contain value/count pairs"
         );
-        let mut out = Vec::with_capacity(src_size);
+        let mut out = Vec::with_capacity(src_size.min(super::MAX_PREALLOC));
         for pair in pairs.as_chunks::<2>().0 {
             let n = count(pair[1]).context("RunLength count is invalid")?;
             anyhow::ensure!(
@@ -311,6 +311,15 @@ mod tests {
             is_unsigned,
             src_size,
         }
+    }
+
+    #[test]
+    fn huge_src_size_is_checked_before_it_is_reserved() {
+        // srcSize comes from the file; a mismatch must be an error, not a huge reserve.
+        let pairs = Numbers::Int(vec![7, 3]);
+        assert!(run_length(pairs, i32::MAX).is_err());
+        assert!(decoders::decode_run_length(vec![7.0, 3.0], i32::MAX).is_err());
+        assert!(decoders::decode_integer_packing(&[1, 2], 1, true, i32::MAX).is_err());
     }
 
     #[test]

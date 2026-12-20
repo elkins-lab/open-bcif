@@ -1,5 +1,10 @@
 pub mod decoders;
 pub mod encoders;
+
+/// The most elements to reserve up front for a size read from a file. A file can
+/// declare any size, so reserving it all would let a few bytes demand gigabytes
+/// before the data is checked; vectors still grow to the real size as they fill.
+pub(crate) const MAX_PREALLOC: usize = 1 << 16;
 pub(crate) mod typed;
 
 use serde::{Deserialize, Serialize};

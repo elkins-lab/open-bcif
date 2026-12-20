@@ -1,0 +1,33 @@
+[package]
+name = "open-bcif-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+open-bcif = { path = "..", default-features = false }
+
+# Keep this crate out of the main workspace.
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "bcif_read"
+path = "fuzz_targets/bcif_read.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cif_parse"
+path = "fuzz_targets/cif_parse.rs"
+test = false
+doc = false
+bench = false

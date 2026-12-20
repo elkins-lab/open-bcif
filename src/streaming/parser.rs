@@ -1,3 +1,4 @@
+use crate::encoding::MAX_PREALLOC;
 use crate::streaming::{Category, Column, DataBlock};
 use anyhow::Context;
 use rmp::decode;
@@ -135,7 +136,8 @@ impl<R: Read> StreamingParser<R> {
     /// Uses serde to deserialize the whole Category, which safely handles unordered keys (e.g. from python-mmcif).
     pub fn next_data_block(&mut self) -> anyhow::Result<DataBlock> {
         let header_info = self.next_data_block_header()?;
-        let mut categories = Vec::with_capacity(header_info.category_count as usize);
+        let mut categories =
+            Vec::with_capacity((header_info.category_count as usize).min(MAX_PREALLOC));
         for _ in 0..header_info.category_count {
             let category: Category = rmp_serde::from_read(&mut self.reader)?;
             categories.push(category);
@@ -148,8 +150,11 @@ impl<R: Read> StreamingParser<R> {
 
     fn read_string(&mut self) -> anyhow::Result<String> {
         let len = decode::read_str_len(&mut self.reader)?;
-        let mut buf = vec![0u8; len as usize];
-        self.reader.read_exact(&mut buf)?;
+        // Read through `take` so a declared length longer than the input fails at the
+        // end of the data instead of allocating the declared size first.
+        let mut buf = Vec::new();
+        (&mut self.reader).take(len.into()).read_to_end(&mut buf)?;
+        anyhow::ensure!(buf.len() == len as usize, "String is truncated");
         Ok(String::from_utf8(buf)?)
     }
 

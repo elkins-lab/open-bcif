@@ -1,0 +1,11 @@
+data_values
+_struct.title 'a quoted title with "inner" quotes'
+_struct.pdbx_descriptor "it's double-quoted"
+_cell.length_a 40.960
+_cell.angle_alpha 90.00
+_exptl.method ?
+_struct_keywords.text
+;multi-line
+text field ; with a semicolon
+;
+_symmetry.space_group_name_H-M 'P 21 21 21'

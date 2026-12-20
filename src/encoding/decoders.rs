@@ -126,7 +126,7 @@ pub fn decode_run_length(data: Vec<f64>, src_size: i32) -> anyhow::Result<Vec<f6
         data.len() % 2 == 0,
         "RunLength input must contain value/count pairs"
     );
-    let mut result = Vec::with_capacity(src_size as usize);
+    let mut result = Vec::with_capacity((src_size as usize).min(super::MAX_PREALLOC));
     for chunk in data.as_chunks::<2>().0 {
         let value = chunk[0];
         anyhow::ensure!(
@@ -187,7 +187,8 @@ pub fn decode_integer_packing(
     src_size: i32,
 ) -> anyhow::Result<Vec<f64>> {
     anyhow::ensure!(src_size >= 0, "IntegerPacking srcSize must be non-negative");
-    let mut result = Vec::with_capacity(src_size as usize);
+    // Each value takes at least one byte, so `data` bounds the output.
+    let mut result = Vec::with_capacity((src_size as usize).min(data.len()));
     let mut i = 0;
 
     if is_unsigned {

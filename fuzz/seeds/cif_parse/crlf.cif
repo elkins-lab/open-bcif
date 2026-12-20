@@ -1,0 +1,5 @@
+data_crlf
+_a.b 1
+_a.c
+;line
+;

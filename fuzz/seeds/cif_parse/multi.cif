@@ -1,0 +1,11 @@
+data_one
+_a.x 1
+_a.y '.'
+data_two
+loop_
+_b.n
+_b.s
+1 'x y'
+2 "?"
+3 ;
+4 .
