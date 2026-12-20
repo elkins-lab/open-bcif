@@ -24,15 +24,49 @@
 //! Category names can be given with or without the leading underscore used in the file
 //! (`atom_site` and `_atom_site` are equivalent). Gzip-compressed input is detected
 //! automatically.
+//!
+//! To write BinaryCIF, encode columns with [`Category::encode`], which picks a compact,
+//! lossless encoding for each one, and write the [`File`]:
+//!
+//! ```no_run
+//! use open_bcif::document::{ColumnValues, DecodedColumn, MASK_PRESENT, MASK_UNKNOWN};
+//! use open_bcif::streaming::{Category, DataBlock, File};
+//!
+//! fn main() -> anyhow::Result<()> {
+//!     let columns = [
+//!         DecodedColumn {
+//!             name: "id".into(),
+//!             values: ColumnValues::Int(vec![1, 2, 3]),
+//!             mask: None,
+//!         },
+//!         DecodedColumn {
+//!             name: "B_iso_or_equiv".into(),
+//!             values: ColumnValues::Float(vec![13.79, 10.8, 0.0]),
+//!             mask: Some(vec![MASK_PRESENT, MASK_PRESENT, MASK_UNKNOWN]), // "?" in row 3
+//!         },
+//!     ];
+//!     let block = DataBlock {
+//!         header: "EXAMPLE".into(),
+//!         categories: vec![Category::encode("atom_site", &columns)?],
+//!     };
+//!     File::new(vec![block]).write_path("example.bcif")?;
+//!     Ok(())
+//! }
+//! ```
+//!
+//! The whole encoded file is held in memory until it is written. Encoded data is
+//! usually several times smaller than the decoded values.
 
 use crate::encoding::decoders::decode_encoded;
+use crate::encoding::encoders;
 use crate::encoding::typed::decode_typed;
 use crate::encoding::{EncodedData, Encoding};
 use crate::streaming::parser::StreamingParser;
 use crate::streaming::{Category, Column, DataBlock, File};
 use anyhow::Context;
 use flate2::bufread::MultiGzDecoder;
-use std::io::{BufRead, BufReader, Read};
+use std::borrow::Cow;
+use std::io::{BufRead, BufReader, BufWriter, Read, Write};
 use std::path::Path;
 
 /// Mask value for a present value.
@@ -197,10 +231,43 @@ fn read_uncompressed<R: Read>(reader: R, options: &ReadOptions) -> anyhow::Resul
     })
 }
 
+/// The BinaryCIF format version that [`File::new`] declares.
+pub const BCIF_VERSION: &str = "0.3.0";
+
 impl File {
+    /// A new file holding these data blocks, marked as written by open-bcif.
+    pub fn new(data_blocks: Vec<DataBlock>) -> File {
+        File {
+            version: BCIF_VERSION.to_string(),
+            encoder: format!("open-bcif {}", env!("CARGO_PKG_VERSION")),
+            data_blocks,
+        }
+    }
+
     /// The data block with this header, if any.
     pub fn block(&self, header: &str) -> Option<&DataBlock> {
         self.data_blocks.iter().find(|b| b.header == header)
+    }
+
+    /// Write the file as (uncompressed) BinaryCIF.
+    pub fn write_to<W: Write>(&self, mut writer: W) -> anyhow::Result<()> {
+        rmp_serde::encode::write_named(&mut writer, self)?;
+        writer.flush()?;
+        Ok(())
+    }
+
+    /// The file as (uncompressed) BinaryCIF bytes.
+    pub fn to_bytes(&self) -> anyhow::Result<Vec<u8>> {
+        Ok(rmp_serde::to_vec_named(self)?)
+    }
+
+    /// Write the file to disk as (uncompressed) BinaryCIF.
+    pub fn write_path(&self, path: impl AsRef<Path>) -> anyhow::Result<()> {
+        let path = path.as_ref();
+        let file = std::fs::File::create(path)
+            .with_context(|| format!("Failed to create {}", path.display()))?;
+        self.write_to(BufWriter::new(file))
+            .with_context(|| format!("Failed to write {}", path.display()))
     }
 }
 
@@ -215,6 +282,44 @@ impl DataBlock {
 }
 
 impl Category {
+    /// Encode columns into a category, choosing a compact encoding for each.
+    ///
+    /// Every column must have the same number of rows. A leading underscore is added
+    /// to `name` if it has none, as BinaryCIF category names carry one. Values in rows
+    /// that the mask marks as missing are not stored: they decode as `0`, `0.0`, or
+    /// `""`. Everything else decodes to exactly the values given.
+    pub fn encode(name: &str, columns: &[DecodedColumn]) -> anyhow::Result<Category> {
+        let Some(first) = columns.first() else {
+            anyhow::bail!("Category '{name}' has no columns")
+        };
+        let row_count = first.values.len();
+        for (i, column) in columns.iter().enumerate() {
+            anyhow::ensure!(
+                column.values.len() == row_count,
+                "Category '{name}': column '{}' has {} rows, but '{}' has {}",
+                column.name,
+                column.values.len(),
+                first.name,
+                row_count
+            );
+            anyhow::ensure!(
+                !columns[..i].iter().any(|c| c.name == column.name),
+                "Category '{name}' has two columns named '{}'",
+                column.name
+            );
+        }
+        Ok(Category {
+            name: format!("_{}", normalize_name(name)),
+            row_count: u32::try_from(row_count)
+                .with_context(|| format!("Category '{name}' has too many rows"))?,
+            columns: columns
+                .iter()
+                .map(Column::encode)
+                .collect::<anyhow::Result<_>>()
+                .with_context(|| format!("Category '{name}'"))?,
+        })
+    }
+
     /// The (still encoded) column with this name.
     pub fn column(&self, name: &str) -> Option<&Column> {
         self.columns.iter().find(|c| c.name == name)
@@ -237,6 +342,37 @@ impl Category {
 }
 
 impl Column {
+    /// Encode a decoded column, choosing a compact encoding. See [`Category::encode`].
+    pub fn encode(column: &DecodedColumn) -> anyhow::Result<Column> {
+        let rows = column.values.len();
+        let mask = column.mask.as_deref();
+        if let Some(mask) = mask {
+            anyhow::ensure!(
+                mask.len() == rows,
+                "Column '{}' has {} rows but its mask has {}",
+                column.name,
+                rows,
+                mask.len()
+            );
+        }
+        let data = match &column.values {
+            ColumnValues::Int(v) => encoders::encode_int(&blank_missing(v, mask, 0)),
+            ColumnValues::Float(v) => Ok(encoders::encode_float(&blank_missing(v, mask, 0.0))),
+            ColumnValues::Str(v) => encoders::encode_str(&blank_missing(v, mask, String::new())),
+        }
+        .with_context(|| format!("Column '{}'", column.name))?;
+        let mask = mask
+            .map(encoders::encode_mask)
+            .transpose()
+            .with_context(|| format!("Column '{}' mask", column.name))?
+            .flatten();
+        Ok(Column {
+            name: column.name.clone(),
+            data,
+            mask,
+        })
+    }
+
     /// Decode this column, checking that values and mask both have `row_count` entries.
     pub fn decode(&self, row_count: usize) -> anyhow::Result<DecodedColumn> {
         let values = decode_values(&self.data)?;
@@ -389,6 +525,25 @@ fn decode_string_table(
             .collect::<anyhow::Result<Vec<_>>>()?
     };
     Ok(StringTable { strings, indices })
+}
+
+/// Replace values in rows the mask marks as missing with `blank`, so they don't
+/// affect the encoding (a stray NaN would otherwise rule out `FixedPoint`).
+fn blank_missing<'a, T: Clone>(values: &'a [T], mask: Option<&[u8]>, blank: T) -> Cow<'a, [T]> {
+    match mask {
+        Some(mask) if mask.iter().any(|&m| m != MASK_PRESENT) => values
+            .iter()
+            .zip(mask)
+            .map(|(v, &m)| {
+                if m == MASK_PRESENT {
+                    v.clone()
+                } else {
+                    blank.clone()
+                }
+            })
+            .collect(),
+        _ => Cow::Borrowed(values),
+    }
 }
 
 enum NumericKind {
