@@ -88,3 +88,9 @@ def test_errors(tmp_path):
         open_bcif.read_cif(b"")
     with pytest.raises(ValueError, match="not a multiple"):
         open_bcif.read_cif(b"data_T\nloop_\n_x.a\n_x.b\n1 2 3\n")
+
+
+def test_max_rows():
+    assert open_bcif.read_cif(TEXT, max_rows=327).block["atom_site"].row_count == 327
+    with pytest.raises(ValueError, match="atom_site has 327 rows"):
+        open_bcif.read_cif(TEXT.read_bytes(), max_rows=326)

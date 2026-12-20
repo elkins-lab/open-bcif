@@ -4,6 +4,7 @@
 
 ### Added
 
+- `ReadOptions::max_rows(n)` in Rust and `max_rows=` on `open_bcif.read()` and `open_bcif.read_cif()` in Python: refuse files with a category of more than `n` rows. Run-length encoding can describe billions of rows in a few bytes, so set a limit when reading files you did not make. For BinaryCIF, declared `RunLength` sizes are checked too, so an over-limit file fails while reading, before anything is decoded. Only kept categories are checked.
 - Fuzz targets for both parsers (`fuzz/`, see `fuzz/README.md`): `bcif_read` reads and decodes BinaryCIF and checks that decoded columns re-encode to the same values; `cif_parse` parses text mmCIF and checks that the result writes BinaryCIF that reads back. CI fuzzes each for 2 minutes on pull requests and 20 minutes weekly.
 
 ### Fixed

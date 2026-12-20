@@ -151,3 +151,12 @@ def test_every_category_decodes():
         for category in open_bcif.read(path).block:
             for name, column in category.decode_columns().items():
                 assert len(column) == category.row_count, (category.name, name)
+
+
+def test_max_rows():
+    path = DATA / "1crn.bcif"  # atom_site, the largest category, has 327 rows
+    assert open_bcif.read(path, max_rows=327).block["atom_site"].row_count == 327
+    with pytest.raises(ValueError, match="atom_site has 327 rows"):
+        open_bcif.read(path.read_bytes(), max_rows=326)
+    # Only the kept categories are checked.
+    assert open_bcif.read(path, ["entry"], max_rows=1).block.categories == ["entry"]
