@@ -753,7 +753,6 @@ dependencies = [
  "env_logger",
  "flate2",
  "indicatif",
- "log",
  "predicates",
  "proptest",
  "rmp",

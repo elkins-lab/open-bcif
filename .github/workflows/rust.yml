@@ -27,6 +27,8 @@ jobs:
         run: cargo fmt --all -- --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Clippy (library only, no default features)
+        run: cargo clippy -p open-bcif --no-default-features --all-targets -- -D warnings
       - name: Build docs
         run: cargo doc --no-deps
         env:
@@ -47,6 +49,8 @@ jobs:
         run: cargo build --verbose
       - name: Run tests
         run: cargo test --verbose
+      - name: Run tests (library only, no default features)
+        run: cargo test -p open-bcif --no-default-features --verbose
       - name: Check benchmarks compile
         run: cargo bench --no-run
 

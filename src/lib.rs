@@ -40,9 +40,17 @@
 //!     Ok(())
 //! }
 //! ```
+//!
+//! ## Features
+//!
+//! - `cli` (default): the `open-bcif` binary and the `commands` module. Turn it
+//!   off with `default-features = false` if you only need the `document`,
+//!   `streaming`, and `encoding` modules.
 
+#[cfg(feature = "cli")]
 #[doc(hidden)]
 pub mod cli;
+#[cfg(feature = "cli")]
 pub mod commands;
 pub mod document;
 pub mod encoding;
