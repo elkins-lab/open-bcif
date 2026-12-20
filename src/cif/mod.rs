@@ -79,6 +79,15 @@ pub fn read_bytes(data: &[u8]) -> anyhow::Result<File> {
 
 /// Encode text mmCIF as BinaryCIF.
 pub fn parse(text: &str) -> anyhow::Result<File> {
+    // CIF treats CR, LF, and CRLF alike as line breaks. Normalize them so values in
+    // text fields don't depend on how the file was saved.
+    let normalized;
+    let text = if text.contains('\r') {
+        normalized = text.replace("\r\n", "\n").replace('\r', "\n");
+        normalized.as_str()
+    } else {
+        text
+    };
     let mut lexer = Lexer::new(text);
     let mut blocks = Vec::new();
     let mut block: Option<BlockBuilder> = None;

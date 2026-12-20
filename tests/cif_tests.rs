@@ -76,6 +76,23 @@ fn matches_rcsb_binary_cif() {
 }
 
 #[test]
+fn line_endings_do_not_matter() {
+    // CIF treats CR, LF, and CRLF alike, so a file saved with Windows or classic
+    // Mac line endings converts to the same BinaryCIF.
+    let text = std::fs::read_to_string("tests/data/1crn.cif").unwrap();
+    assert!(!text.contains('\r'), "fixture should have LF line endings");
+    let lf = open_bcif::cif::parse(&text).unwrap().to_bytes().unwrap();
+    for ending in ["\r\n", "\r"] {
+        let other = text.replace('\n', ending);
+        let converted = open_bcif::cif::parse(&other).unwrap().to_bytes().unwrap();
+        assert!(
+            converted == lf,
+            "{ending:?} line endings changed the output"
+        );
+    }
+}
+
+#[test]
 fn coordinates_are_exact_and_compact() {
     let file = converted("1crn");
     let atoms = file.data_blocks[0].category("atom_site").unwrap();
