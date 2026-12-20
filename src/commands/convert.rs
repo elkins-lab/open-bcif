@@ -10,7 +10,8 @@ pub fn convert(input_path: &str, output_path: &str, format: &str) -> anyhow::Res
     match format {
         "cif" => {}
         "bcif" => {
-            crate::cif::read_path(input_path)?.write_path(output_path)?;
+            crate::cif::read_path(input_path, &crate::document::ReadOptions::default())?
+                .write_path(output_path)?;
             println!("Conversion to bcif complete: {}", output_path);
             return Ok(());
         }

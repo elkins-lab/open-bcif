@@ -162,7 +162,7 @@ impl ReadOptions {
         self
     }
 
-    fn keeps(&self, category: &str) -> bool {
+    pub(crate) fn keeps(&self, category: &str) -> bool {
         self.categories
             .as_ref()
             .is_none_or(|keep| keep.iter().any(|k| k == normalize_name(category)))

@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "read",
+    "read_cif",
     "write",
     "encode",
     "File",
@@ -77,6 +78,43 @@ def read(source: Source, categories: Iterable[str] | None = None) -> File:
         raw = _core.read_bytes(source.read(), names)
     else:
         raw = _core.read_path(os.fspath(source), names)
+    return File(raw)
+
+
+def read_cif(source: Source, categories: Iterable[str] | None = None) -> File:
+    """Read a text mmCIF file, such as the ``.cif`` files the PDB distributes.
+
+    The result is the same kind of :class:`File` that :func:`read` returns, so
+    columns decode to numpy arrays and :func:`write` saves it as BinaryCIF.
+    Columns are typed by the PDBx/mmCIF dictionary, as in the PDB's own
+    BinaryCIF files: ``int`` and ``float`` items become ``int64`` and
+    ``float64`` arrays, everything else text. A numeric column holding a value
+    that isn't a number is kept as text, so nothing is lost. An unquoted ``.``
+    or ``?`` is a missing value; a quoted ``'.'`` is the string ``"."``.
+
+    Parameters
+    ----------
+    source
+        A path, the file's bytes, or a binary file-like object. Gzip-compressed
+        input (``.cif.gz``) is detected automatically.
+    categories
+        If given, keep only these categories (for example ``["atom_site"]``).
+        Others are skipped, which is faster. The leading underscore is optional.
+
+    Raises
+    ------
+    OSError
+        If the file cannot be opened.
+    ValueError
+        If the data is not valid mmCIF.
+    """
+    names = None if categories is None else [str(c) for c in categories]
+    if isinstance(source, (bytes, bytearray, memoryview)):
+        raw = _core.read_cif_bytes(bytes(source), names)
+    elif hasattr(source, "read"):
+        raw = _core.read_cif_bytes(source.read(), names)
+    else:
+        raw = _core.read_cif_path(os.fspath(source), names)
     return File(raw)
 
 

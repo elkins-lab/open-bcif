@@ -36,6 +36,7 @@ Local files work the same way. Pass `categories` to skip everything else while r
 
 ```python
 f = open_bcif.read("1crn.bcif.gz", categories=["atom_site"])  # .bcif or .bcif.gz
+f = open_bcif.read_cif("1crn.cif.gz")                         # text mmCIF works too
 ```
 
 Write BinaryCIF from a DataFrame, numpy arrays, or categories of a file you read.

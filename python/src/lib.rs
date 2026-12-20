@@ -510,6 +510,37 @@ fn read_bytes(py: Python<'_>, data: &[u8], categories: Option<Vec<String>>) -> P
     Ok(RawFile { inner })
 }
 
+/// Read a text mmCIF file (plain or gzip-compressed) from disk, encoded as BinaryCIF.
+#[pyfunction]
+#[pyo3(signature = (path, categories=None))]
+fn read_cif_path(
+    py: Python<'_>,
+    path: PathBuf,
+    categories: Option<Vec<String>>,
+) -> PyResult<RawFile> {
+    let data = std::fs::read(&path)?;
+    let options = options(categories);
+    let inner = py
+        .detach(|| open_bcif::cif::read_bytes(&data, &options))
+        .map_err(|e| value_error(e.context(format!("Failed to read {}", path.display()))))?;
+    Ok(RawFile { inner })
+}
+
+/// Read text mmCIF (plain or gzip-compressed) from bytes, encoded as BinaryCIF.
+#[pyfunction]
+#[pyo3(signature = (data, categories=None))]
+fn read_cif_bytes(
+    py: Python<'_>,
+    data: &[u8],
+    categories: Option<Vec<String>>,
+) -> PyResult<RawFile> {
+    let options = options(categories);
+    let inner = py
+        .detach(|| open_bcif::cif::read_bytes(data, &options))
+        .map_err(value_error)?;
+    Ok(RawFile { inner })
+}
+
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<RawFile>()?;
@@ -517,6 +548,8 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(read_path, m)?)?;
     m.add_function(wrap_pyfunction!(read_bytes, m)?)?;
     m.add_function(wrap_pyfunction!(is_text, m)?)?;
+    m.add_function(wrap_pyfunction!(read_cif_path, m)?)?;
+    m.add_function(wrap_pyfunction!(read_cif_bytes, m)?)?;
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     Ok(())
 }
