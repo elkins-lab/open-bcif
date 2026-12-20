@@ -224,10 +224,17 @@ the inputs.</p>
 <pre><code class="language-bash">open-bcif merge &lt;INPUTS&gt;... -o, --output &lt;OUTPUT&gt;
 </code></pre>
 <h2 id="convert"><a class="header" href="#convert"><code>convert</code></a></h2>
-<p>Decodes a BinaryCIF file to text CIF. <code>cif</code> is currently the only supported
-output format.</p>
-<pre><code class="language-bash">open-bcif convert &lt;INPUT&gt; -o, --output &lt;OUTPUT&gt; -f, --format cif
+<p>Converts between BinaryCIF and text CIF. With <code>-f cif</code>, decodes a BinaryCIF file
+to text CIF. With <code>-f bcif</code>, encodes a text mmCIF file (plain or <code>.cif.gz</code>) as
+BinaryCIF.</p>
+<pre><code class="language-bash">open-bcif convert &lt;INPUT&gt; -o, --output &lt;OUTPUT&gt; -f, --format &lt;cif|bcif&gt;
+open-bcif convert 1crn.cif.gz -o 1crn.bcif -f bcif
 </code></pre>
+<p>Text CIF doesn't say which values are numbers, so <code>-f bcif</code> types each column by
+the <a href="https://mmcif.wwpdb.org/">PDBx/mmCIF dictionary</a>, as RCSB does: <code>int</code> and
+<code>float</code> items are stored as numbers and everything else as text. If a value in a
+numeric column isn't a number, that column is stored as text, so nothing is lost.
+An unquoted <code>.</code> or <code>?</code> is stored as a missing value; a quoted <code>'.'</code> stays text.</p>
 
                     </main>
 
