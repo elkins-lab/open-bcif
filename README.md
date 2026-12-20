@@ -9,7 +9,7 @@
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.21014222.svg)](https://doi.org/10.5281/zenodo.21014222)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-`open-bcif` reads BinaryCIF (BCIF), the binary MessagePack encoding of mmCIF that the PDB distributes, straight into numpy arrays and pandas DataFrames. It also includes a command-line tool and Rust library for validating, splitting, merging, and converting BCIF files. It reads files one category at a time, so memory use is bounded by the largest category rather than by the whole file.
+`open-bcif` reads BinaryCIF (BCIF), the binary MessagePack encoding of mmCIF that the PDB distributes, straight into numpy arrays and pandas DataFrames, and writes them back. It also includes a command-line tool and Rust library for validating, splitting, merging, and converting BCIF files. It reads files one category at a time, so memory use is bounded by the largest category rather than by the whole file.
 
 ## Quick Start (Python)
 
@@ -38,6 +38,14 @@ Local files work the same way. Pass `categories` to skip everything else while r
 f = open_bcif.read("1crn.bcif.gz", categories=["atom_site"])  # .bcif or .bcif.gz
 ```
 
+Write BinaryCIF from a DataFrame, numpy arrays, or categories of a file you read.
+Encoding is lossless and usually smaller than the PDB's own files:
+
+```python
+backbone = df[(df["group_PDB"] == "ATOM") & df["label_atom_id"].isin(["N", "CA", "C", "O"])]
+open_bcif.write("4hhb_backbone.bcif", {"atom_site": backbone}, header="4HHB")
+```
+
 See the [Python guide](https://elkins-lab.github.io/open-bcif/python.html) for the full API.
 
 ---
@@ -54,7 +62,7 @@ See the [Python guide](https://elkins-lab.github.io/open-bcif/python.html) for t
 
 ## Features
 
-- **Python**: `pip install open-bcif` reads BinaryCIF straight into numpy arrays and pandas DataFrames.
+- **Python**: `pip install open-bcif` reads BinaryCIF straight into numpy arrays and pandas DataFrames, and writes them back losslessly.
 - **Inspect**: List a file's blocks and categories, or one category's columns with their types and encodings.
 - **Get**: Export a category as CSV, TSV, JSON, or JSON Lines.
 - **Validate**: Check the structural integrity and encodings of a BCIF file.

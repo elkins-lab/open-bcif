@@ -98,20 +98,58 @@ pub fn encode_float(values: &[f64]) -> EncodedData {
 
 /// Encode a string column as a `StringArray`.
 pub fn encode_str<S: AsRef<str>>(values: &[S]) -> anyhow::Result<EncodedData> {
-    let mut index_of: HashMap<&str, i64> = HashMap::new();
-    let mut string_data = String::new();
-    let mut offsets = vec![0i64];
+    let mut index_of: HashMap<&str, u32> = HashMap::new();
+    let mut strings: Vec<&str> = Vec::new();
     let mut indices = Vec::with_capacity(values.len());
     for value in values {
         let value = value.as_ref();
-        let next = index_of.len() as i64;
         let index = *index_of.entry(value).or_insert_with(|| {
-            string_data.push_str(value);
-            offsets.push(string_data.len() as i64);
-            next
+            strings.push(value);
+            (strings.len() - 1) as u32
         });
         indices.push(index);
     }
+    encode_string_table(&strings, &indices)
+}
+
+/// Encode a string column given as a table of strings plus the index of each row's
+/// string, as in [`StringTable`](crate::document::StringTable). The table may contain
+/// duplicates and unused strings: only the strings in use are stored, in order of
+/// first use, so the result is the same as [`encode_str`] on the expanded column.
+pub fn encode_string_table<S: AsRef<str>>(
+    strings: &[S],
+    indices: &[u32],
+) -> anyhow::Result<EncodedData> {
+    // Renumber table entries in order of first use, merging duplicate strings.
+    let mut renumbered: Vec<Option<i64>> = vec![None; strings.len()];
+    let mut index_of: HashMap<&str, i64> = HashMap::new();
+    let mut string_data = String::new();
+    let mut offsets = vec![0i64];
+    let mut new_indices = Vec::with_capacity(indices.len());
+    for &i in indices {
+        let slot = renumbered.get_mut(i as usize).ok_or_else(|| {
+            anyhow::anyhow!(
+                "string index {i} is out of range for a table of {}",
+                strings.len()
+            )
+        })?;
+        let index = match *slot {
+            Some(index) => index,
+            None => {
+                let value = strings[i as usize].as_ref();
+                let next = index_of.len() as i64;
+                let index = *index_of.entry(value).or_insert_with(|| {
+                    string_data.push_str(value);
+                    offsets.push(string_data.len() as i64);
+                    next
+                });
+                *slot = Some(index);
+                index
+            }
+        };
+        new_indices.push(index);
+    }
+    let indices = new_indices;
     anyhow::ensure!(
         i32::try_from(string_data.len()).is_ok(),
         "string column is too large for BinaryCIF ({} bytes of distinct strings)",
@@ -428,6 +466,26 @@ mod tests {
             let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
             assert_eq!(bits(&decoded), bits(&values));
         }
+    }
+
+    #[test]
+    fn string_table_matches_expanded_strings() {
+        // Duplicates ("A" twice) and an unused entry ("unused") in the table.
+        let strings = ["unused", "A", "B", "A"];
+        let indices = [1, 2, 3, 3, 1];
+        let expanded: Vec<&str> = indices.iter().map(|&i| strings[i as usize]).collect();
+        let from_table = encode_string_table(&strings, &indices).unwrap();
+        let from_strings = encode_str(&expanded).unwrap();
+        assert_eq!(from_table.data, from_strings.data);
+        let Encoding::StringArray { string_data, .. } = &from_table.encoding[0] else {
+            panic!("expected StringArray")
+        };
+        assert_eq!(string_data, "AB");
+        let decoded =
+            crate::encoding::decoders::decode_encoded(&from_table.data, &from_table.encoding)
+                .unwrap();
+        assert_eq!(decoded, expanded);
+        assert!(encode_string_table(&strings, &[4]).is_err());
     }
 
     #[test]

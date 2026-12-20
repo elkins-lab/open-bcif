@@ -9,7 +9,7 @@ use serde_bytes::ByteBuf;
 ///
 /// Encoded data consists of a byte buffer `data` and an array of `encoding` steps
 /// that describe how to decode the buffer back into its original types (e.g. Strings, Floats).
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct EncodedData {
     pub encoding: Vec<Encoding>,
     pub data: ByteBuf,
@@ -19,7 +19,7 @@ pub struct EncodedData {
 ///
 /// BinaryCIF uses a pipeline of encodings to compress numerical and string data.
 /// To read the original data, apply the decoders in reverse order of the encoding chain.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(tag = "kind")]
 pub enum Encoding {
     /// Reconstructs an array of strings from a concatenated string buffer and string offsets.
