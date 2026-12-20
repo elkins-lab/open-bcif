@@ -68,7 +68,7 @@ See the [Python guide](https://elkins-lab.github.io/open-bcif/python.html) for t
 - **Validate**: Check the structural integrity and encodings of a BCIF file.
 - **Split**: Write each data block of a BCIF file to its own file.
 - **Merge**: Combine the data blocks of several BCIF files into one file.
-- **Convert**: Decode BCIF to text CIF.
+- **Convert**: Decode BCIF to text CIF, or encode text mmCIF (`.cif` or `.cif.gz`) as BCIF, typing columns by the PDBx/mmCIF dictionary.
 - **Rust library**: Typed column access and lossless BinaryCIF writing (`open_bcif::document`), plus the streaming parser (see [docs.rs](https://docs.rs/open-bcif)).
 
 ## Performance
@@ -132,9 +132,10 @@ open-bcif split large_entry.bcif --output-dir ./parts
 open-bcif merge part1.bcif part2.bcif --output merged.bcif
 ```
 
-#### Convert to Text CIF
+#### Convert Between Text CIF and BinaryCIF
 ```bash
-open-bcif convert structure.bcif --output structure.cif --format cif
+open-bcif convert structure.bcif --output structure.cif --format cif     # BinaryCIF to text
+open-bcif convert structure.cif.gz --output structure.bcif --format bcif # text mmCIF to BinaryCIF
 ```
 
 ## Rust Library

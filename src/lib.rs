@@ -41,12 +41,16 @@
 //! }
 //! ```
 //!
+//! To write BinaryCIF, see [`document`] (from decoded columns) and [`cif`] (from
+//! text mmCIF).
+//!
 //! ## Features
 //!
 //! - `cli` (default): the `open-bcif` binary and the `commands` module. Turn it
 //!   off with `default-features = false` if you only need the `document`,
 //!   `streaming`, and `encoding` modules.
 
+pub mod cif;
 #[cfg(feature = "cli")]
 #[doc(hidden)]
 pub mod cli;

@@ -60,14 +60,14 @@ pub enum Commands {
         #[arg(short, long)]
         output: String,
     },
-    /// Converts a BinaryCIF file to text CIF
+    /// Converts BinaryCIF to text CIF, or text mmCIF to BinaryCIF
     Convert {
-        /// Path to the input file
+        /// Path to the input file: BinaryCIF for "cif", text mmCIF (.cif or .cif.gz) for "bcif"
         input: String,
         /// Path to the output file
         #[arg(short, long)]
         output: String,
-        /// Target format (currently only "cif")
+        /// Output format: "cif" (text) or "bcif" (BinaryCIF)
         #[arg(short, long)]
         format: String,
     },

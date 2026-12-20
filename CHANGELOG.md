@@ -4,10 +4,12 @@
 
 ### Added
 
+- Converting text mmCIF to BinaryCIF: `open-bcif convert in.cif -o out.bcif -f bcif` (plain or `.cif.gz` input), and `open_bcif::cif::{read_path, read_bytes, parse}` in Rust. Columns are typed by the PDBx/mmCIF dictionary (version 5.420), plus the integer overrides RCSB applies for Mol*, so the result has the same column types and values as RCSB's BinaryCIF files; a numeric column with a non-numeric value is kept as text. Unquoted `.` and `?` become masks, quoted ones stay text. CR, LF, and CRLF line endings give the same result. 3J3Q (2.4 million atoms) converts in about 3.8 s.
+- `open_bcif::cif::item_kind`: the BinaryCIF type of an mmCIF item. `scripts/gen_mmcif_types.py` regenerates its table from a new dictionary release.
+- Test fixtures `tests/data/1crn.cif` and `tests/data/1ubq.cif`: RCSB's text files for the BinaryCIF fixtures.
 - Writing BinaryCIF from Python: `open_bcif.write(target, data, header=...)` writes to a path (gzip-compressed if it ends in `.gz`) or binary file object, and `open_bcif.encode(...)` returns the bytes. `data` is a `File` or `Block` from `read()`, or a mapping `{category: table}` where a table is a pandas DataFrame, a mapping of numpy arrays, lists, Series, or `Column`s, or a `Category` from `read()` (copied without decoding). Missing values come from masks, pandas NA, and `None`, which is written as `?`. Writing the `atom_site` of 3J3Q (2.4 million atoms) from numpy takes about 1.2 s.
 - `encoders::encode_string_table` in Rust: encode a string column given as distinct strings plus row indices, without expanding it.
 - `Clone` for `File`, `DataBlock`, `Category`, `Column`, `EncodedData`, and `Encoding`.
-
 - BinaryCIF encoder (`open_bcif::encoding::encoders`): picks a compact, lossless encoding chain for each column, as Mol* does. Integers try `Delta`, `RunLength`, both, or neither, with `IntegerPacking` when smaller. Floats use `FixedPoint` with the fewest decimal digits that reproduce every value exactly, or raw `Float64`. Strings use `StringArray`. Masks are omitted when every value is present.
 - Writing in Rust: `Category::encode` and `Column::encode` turn `DecodedColumn`s into encoded columns, and `File::new`, `File::write_to`, `File::write_path`, and `File::to_bytes` write the file. Values in rows the mask marks missing are stored as `0`, `0.0`, or `""`.
 - `examples/reencode.rs`: decode and re-encode a whole file. On the three test entries, the output is about 30% smaller than the RCSB and PDBe originals, and biotite, python-mmcif, and Mol* read the same values from it as from the originals.
@@ -20,6 +22,7 @@
 
 ### Fixed
 
+- `open-bcif convert -f cif` wrote multi-line values with the opening `;` in the middle of a line, which made the output unreadable by CIF parsers, and added a newline at the start of each such value. The `;` now starts a line and the value follows it directly.
 - The compliance tests passed silently when a fixture file was missing. They now fail, and they also validate the PDBe-encoded `1crn_pdbe.bcif`.
 
 ## [0.4.0] - 2026-12-15

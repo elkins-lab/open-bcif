@@ -4,12 +4,20 @@ use anyhow::Context;
 use std::fs::File;
 use std::io::{BufReader, BufWriter, Write};
 
+/// Convert between BinaryCIF and text CIF. `format` is the output format: "cif"
+/// (input BinaryCIF) or "bcif" (input text mmCIF, plain or gzip-compressed).
 pub fn convert(input_path: &str, output_path: &str, format: &str) -> anyhow::Result<()> {
-    if format != "cif" {
-        anyhow::bail!(
-            "Unsupported conversion format: {}. Only 'cif' is supported currently.",
+    match format {
+        "cif" => {}
+        "bcif" => {
+            crate::cif::read_path(input_path)?.write_path(output_path)?;
+            println!("Conversion to bcif complete: {}", output_path);
+            return Ok(());
+        }
+        _ => anyhow::bail!(
+            "Unsupported conversion format: {}. Use 'cif' (BinaryCIF to text) or 'bcif' (text mmCIF to BinaryCIF).",
             format
-        );
+        ),
     }
 
     let file = File::open(input_path).context("Failed to open input file")?;
@@ -163,7 +171,8 @@ fn write_cif_value<W: Write>(
             !value.lines().any(|line| line.starts_with(';')),
             "CIF text value contains a delimiter line"
         );
-        write!(writer, ";\n{}\n;\n", value)?;
+        // The opening ';' must start a line, and the value starts right after it.
+        write!(writer, "\n;{}\n;\n", value)?;
     } else if !value.contains('\'') {
         write!(writer, "'{}'", value)?;
     } else if !value.contains('"') {
@@ -204,7 +213,7 @@ mod tests {
         write_cif_value(&mut output, "a 'quoted' \"value\"", false).unwrap();
         assert_eq!(
             String::from_utf8(output).unwrap(),
-            ";\na 'quoted' \"value\"\n;\n"
+            "\n;a 'quoted' \"value\"\n;\n"
         );
     }
 
@@ -212,7 +221,7 @@ mod tests {
     fn cif_values_with_newlines_use_text_fields() {
         let mut output = Vec::new();
         write_cif_value(&mut output, "first\nsecond", false).unwrap();
-        assert_eq!(String::from_utf8(output).unwrap(), ";\nfirst\nsecond\n;\n");
+        assert_eq!(String::from_utf8(output).unwrap(), "\n;first\nsecond\n;\n");
     }
 
     #[test]
