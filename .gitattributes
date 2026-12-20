@@ -1,3 +1,4 @@
 # Test fixtures are byte-for-byte copies of files from the PDB: never convert
 # their line endings (Windows checkouts would otherwise turn LF into CRLF).
 tests/data/** -text
+fuzz/seeds/** -text

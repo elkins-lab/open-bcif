@@ -38,7 +38,9 @@ pub fn convert(input_path: &str, output_path: &str, format: &str) -> anyhow::Res
 
         for _ in 0..block.category_count {
             let category = parser.next_category_header()?;
-            let mut decoded_columns = Vec::with_capacity(category.column_count as usize);
+            let mut decoded_columns = Vec::with_capacity(
+                (category.column_count as usize).min(crate::encoding::MAX_PREALLOC),
+            );
             for _ in 0..category.column_count {
                 let column = parser.next_column()?;
                 let values = decode_column(&column, category.row_count)?;

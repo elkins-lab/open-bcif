@@ -76,7 +76,7 @@ impl<'a> Lexer<'a> {
             _ => {
                 let end = bytes[start..]
                     .iter()
-                    .position(|b| b.is_ascii_whitespace())
+                    .position(|&b| is_space(b))
                     .map_or(bytes.len(), |i| start + i);
                 self.pos = end;
                 Ok(Some(classify(&self.text[start..end])))
@@ -110,11 +110,7 @@ impl<'a> Lexer<'a> {
         while i < bytes.len() {
             match bytes[i] {
                 b'\n' => break,
-                b if b == quote
-                    && bytes
-                        .get(i + 1)
-                        .is_none_or(|next| next.is_ascii_whitespace()) =>
-                {
+                b if b == quote && bytes.get(i + 1).is_none_or(|&next| is_space(next)) => {
                     self.pos = i + 1;
                     return Ok(Token::Value(&self.text[start..i]));
                 }
@@ -126,6 +122,13 @@ impl<'a> Lexer<'a> {
             self.line
         )
     }
+}
+
+/// CIF whitespace: space, tab, and line breaks. Unlike `u8::is_ascii_whitespace`,
+/// form feed is not whitespace, so every place that ends a token agrees with
+/// [`Lexer::skip_space`] about where the next one starts.
+fn is_space(b: u8) -> bool {
+    matches!(b, b' ' | b'\t' | b'\n' | b'\r')
 }
 
 fn classify(word: &str) -> Token<'_> {
@@ -163,6 +166,22 @@ mod tests {
             out.push(token);
         }
         out
+    }
+
+    #[test]
+    fn form_feed_is_part_of_a_word() {
+        // Found by fuzzing: form feed used to end a word without being skipped as
+        // whitespace, so the lexer returned empty values forever.
+        assert_eq!(
+            tokens("_a.b x\x0cy\n_a.c 'q'\x0c'"),
+            vec![
+                Token::Tag("_a.b"),
+                Token::Value("x\x0cy"),
+                Token::Tag("_a.c"),
+                Token::Value("q'\x0c"),
+            ]
+        );
+        assert_eq!(tokens("\x0c"), vec![Token::Value("\x0c")]);
     }
 
     #[test]

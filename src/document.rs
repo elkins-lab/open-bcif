@@ -200,13 +200,16 @@ pub fn read_from<R: Read>(reader: R, options: &ReadOptions) -> anyhow::Result<Fi
 fn read_uncompressed<R: Read>(reader: R, options: &ReadOptions) -> anyhow::Result<File> {
     let mut parser = StreamingParser::new(reader);
     let (version, encoder, block_count) = parser.parse_file_metadata()?;
-    let mut data_blocks = Vec::with_capacity(block_count as usize);
+    let mut data_blocks =
+        Vec::with_capacity((block_count as usize).min(crate::encoding::MAX_PREALLOC));
     for _ in 0..block_count {
         let block = parser.next_data_block_header()?;
         let mut categories = Vec::new();
         for _ in 0..block.category_count {
             let header = parser.next_category_header()?;
-            let mut columns = Vec::with_capacity(header.column_count as usize);
+            let mut columns = Vec::with_capacity(
+                (header.column_count as usize).min(crate::encoding::MAX_PREALLOC),
+            );
             for _ in 0..header.column_count {
                 columns.push(parser.next_column()?);
             }
@@ -613,6 +616,53 @@ mod tests {
 
     fn sample_bytes() -> Vec<u8> {
         rmp_serde::to_vec_named(&create_complex_sample()).unwrap()
+    }
+
+    /// A root map whose `dataBlocks` array holds `blocks` (MessagePack bytes).
+    fn root_with(blocks: &[u8]) -> Vec<u8> {
+        let mut buf = Vec::new();
+        rmp::encode::write_map_len(&mut buf, 3).unwrap();
+        rmp::encode::write_str(&mut buf, "version").unwrap();
+        rmp::encode::write_str(&mut buf, "0.3.0").unwrap();
+        rmp::encode::write_str(&mut buf, "encoder").unwrap();
+        rmp::encode::write_str(&mut buf, "test").unwrap();
+        rmp::encode::write_str(&mut buf, "dataBlocks").unwrap();
+        buf.extend_from_slice(blocks);
+        buf
+    }
+
+    #[test]
+    fn huge_declared_sizes_fail_without_reserving_them() {
+        // Found by fuzzing: counts and lengths come from the file, so a few bytes
+        // could ask for hundreds of gigabytes before any data was checked.
+        let mut blocks = Vec::new();
+        rmp::encode::write_array_len(&mut blocks, u32::MAX).unwrap();
+        assert!(read_bytes(&root_with(&blocks), &ReadOptions::default()).is_err());
+
+        let mut header = Vec::new();
+        rmp::encode::write_array_len(&mut header, 1).unwrap();
+        rmp::encode::write_map_len(&mut header, 2).unwrap();
+        rmp::encode::write_str(&mut header, "header").unwrap();
+        rmp::encode::write_str_len(&mut header, u32::MAX).unwrap();
+        header.extend_from_slice(b"short");
+        let err = read_bytes(&root_with(&header), &ReadOptions::default()).unwrap_err();
+        assert!(format!("{err:#}").contains("truncated"), "{err:#}");
+
+        let mut columns = Vec::new();
+        rmp::encode::write_array_len(&mut columns, 1).unwrap();
+        rmp::encode::write_map_len(&mut columns, 2).unwrap();
+        rmp::encode::write_str(&mut columns, "header").unwrap();
+        rmp::encode::write_str(&mut columns, "A").unwrap();
+        rmp::encode::write_str(&mut columns, "categories").unwrap();
+        rmp::encode::write_array_len(&mut columns, 1).unwrap();
+        rmp::encode::write_map_len(&mut columns, 3).unwrap();
+        rmp::encode::write_str(&mut columns, "name").unwrap();
+        rmp::encode::write_str(&mut columns, "_a").unwrap();
+        rmp::encode::write_str(&mut columns, "rowCount").unwrap();
+        rmp::encode::write_u32(&mut columns, 1).unwrap();
+        rmp::encode::write_str(&mut columns, "columns").unwrap();
+        rmp::encode::write_array_len(&mut columns, u32::MAX).unwrap();
+        assert!(read_bytes(&root_with(&columns), &ReadOptions::default()).is_err());
     }
 
     #[test]
