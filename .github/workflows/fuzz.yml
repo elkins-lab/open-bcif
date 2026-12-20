@@ -41,7 +41,8 @@ jobs:
         run: |
           seconds=${{ github.event_name == 'schedule' && 1200 || 120 }}
           mkdir -p corpus/${{ matrix.target }}
-          cargo fuzz run ${{ matrix.target }} corpus/${{ matrix.target }} seeds/${{ matrix.target }} ../tests/data -- \
+          # The prebuilt cargo-fuzz is a musl binary and would default to its own target.
+          cargo fuzz run --target x86_64-unknown-linux-gnu ${{ matrix.target }} corpus/${{ matrix.target }} seeds/${{ matrix.target }} ../tests/data -- \
             -max_total_time=$seconds -max_len=8192 ${{ matrix.options }}
       - name: Upload failing input
         if: failure()
