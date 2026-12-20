@@ -199,6 +199,19 @@ df = atoms.to_pandas()                   # &quot;.&quot; and &quot;?&quot; becom
 data = urllib.request.urlopen(&quot;https://models.rcsb.org/1crn.bcif&quot;).read()
 f = open_bcif.read(data)
 </code></pre>
+<h2 id="reading-text-mmcif"><a class="header" href="#reading-text-mmcif">Reading text mmCIF</a></h2>
+<p><code>open_bcif.read_cif()</code> reads the text <code>.cif</code> files the PDB distributes (plain or
+<code>.cif.gz</code>) into the same <code>File</code> that <code>read()</code> returns:</p>
+<pre><code class="language-python">f = open_bcif.read_cif(&quot;1crn.cif.gz&quot;, categories=[&quot;atom_site&quot;])
+atoms = f.block[&quot;atom_site&quot;]
+x = atoms[&quot;Cartn_x&quot;]                       # float64, as in the PDB's BinaryCIF files
+open_bcif.write(&quot;1crn.bcif&quot;, f)            # convert to BinaryCIF
+</code></pre>
+<p>Text CIF doesn't say which values are numbers, so columns are typed by the
+PDBx/mmCIF dictionary, as in the PDB's own BinaryCIF files: <code>int</code> and <code>float</code>
+items become <code>int64</code> and <code>float64</code> arrays, and everything else is text. A numeric
+column holding a value that isn't a number is kept as text, so nothing is lost.
+An unquoted <code>.</code> or <code>?</code> is a missing value; a quoted <code>'.'</code> is the string <code>&quot;.&quot;</code>.</p>
 <h2 id="writing"><a class="header" href="#writing">Writing</a></h2>
 <p><code>open_bcif.write()</code> saves BinaryCIF. Each column gets a compact encoding chosen
 automatically, and reading the file back gives exactly the values written:</p>
@@ -232,6 +245,7 @@ numpy float array is a value, not a missing one.</p>
 <h2 id="api"><a class="header" href="#api">API</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Object</th><th>What it gives you</th></tr></thead><tbody>
 <tr><td><code>open_bcif.read(source, categories=None)</code></td><td>A <code>File</code>. Raises <code>OSError</code> if the file can't be opened, <code>ValueError</code> if it isn't valid BinaryCIF.</td></tr>
+<tr><td><code>open_bcif.read_cif(source, categories=None)</code></td><td>A <code>File</code> from text mmCIF (<code>.cif</code> or <code>.cif.gz</code>), typed by the PDBx/mmCIF dictionary. Raises <code>OSError</code> or <code>ValueError</code> like <code>read()</code>.</td></tr>
 <tr><td><code>open_bcif.write(target, data, header=None)</code></td><td>Writes to a path (gzip if it ends in <code>.gz</code>) or binary file object. Raises <code>TypeError</code> for unsupported data, <code>ValueError</code> for data BinaryCIF can't store.</td></tr>
 <tr><td><code>open_bcif.encode(data, header=None)</code></td><td>The same, as <code>bytes</code>.</td></tr>
 <tr><td><code>File</code></td><td><code>.version</code>, <code>.encoder</code>, <code>.blocks</code>, <code>.block</code> (the first block), <code>file[&quot;HEADER&quot;]</code> or <code>file[0]</code></td></tr>
