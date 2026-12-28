@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- `open-bcif validate`, `split`, `merge`, and `convert -f cif` accept gzip-compressed BinaryCIF, as `inspect` and `get` already did.
+
+### Changed
+
+- Reading a text CIF file as BinaryCIF now fails with an error that says so and points to `read_cif()`, instead of a MessagePack error.
+
 ### Fixed
 
 - `open-bcif convert -f cif` wrote categories with no rows as loops without values, which CIF parsers reject. They are now left out.

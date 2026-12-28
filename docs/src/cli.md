@@ -3,11 +3,13 @@
 Run `open-bcif --help` or `open-bcif <COMMAND> --help` for the built-in help.
 Set `RUST_LOG=debug` for more detailed logging.
 
+Every command reads BinaryCIF either plain or gzip-compressed (`.bcif.gz`).
+
 ## `inspect`
 
 Lists a file's data blocks and categories with row and column counts. With
 `--category`, lists that category's columns instead: value type, number of missing
-values (`.` or `?`), and encoding chain. Gzip-compressed input (`.bcif.gz`) works.
+values (`.` or `?`), and encoding chain.
 
 ```bash
 open-bcif inspect <INPUT> [-c, --category <NAME>] [--json]

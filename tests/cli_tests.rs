@@ -281,6 +281,57 @@ fn write_failures_are_reported() {
     fs::remove_dir_all(dir).unwrap();
 }
 
+/// Every command that reads BinaryCIF accepts it gzip-compressed, with the same result.
+#[test]
+fn commands_read_gzip_input() {
+    use std::io::Write;
+    let dir = std::env::temp_dir().join(format!("open-bcif-gz-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let plain = fs::read("tests/data/1crn.bcif").unwrap();
+    let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    gz.write_all(&plain).unwrap();
+    fs::write(dir.join("a.bcif"), &plain).unwrap();
+    fs::write(dir.join("b.bcif.gz"), gz.finish().unwrap()).unwrap();
+    let run = |args: &[&str]| {
+        Command::cargo_bin("open-bcif")
+            .unwrap()
+            .current_dir(&dir)
+            .args(args)
+            .assert()
+            .success();
+    };
+    let same = |a: &str, b: &str| {
+        assert!(
+            fs::read(dir.join(a)).unwrap() == fs::read(dir.join(b)).unwrap(),
+            "{a} and {b} differ"
+        );
+    };
+
+    run(&["validate", "b.bcif.gz"]);
+    run(&["convert", "a.bcif", "-f", "cif", "-o", "a.cif"]);
+    run(&["convert", "b.bcif.gz", "-f", "cif", "-o", "b.cif"]);
+    same("a.cif", "b.cif");
+    run(&["split", "a.bcif", "-o", "a"]);
+    run(&["split", "b.bcif.gz", "-o", "b"]);
+    same("a/block_0_1CRN.bcif", "b/block_0_1CRN.bcif");
+    run(&["merge", "a.bcif", "a.bcif", "-o", "aa.bcif"]);
+    run(&["merge", "a.bcif", "b.bcif.gz", "-o", "ab.bcif"]);
+    same("aa.bcif", "ab.bcif");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn text_cif_given_as_bcif_is_explained() {
+    for command in ["validate", "inspect"] {
+        Command::cargo_bin("open-bcif")
+            .unwrap()
+            .args([command, "tests/data/1crn.cif"])
+            .assert()
+            .failure()
+            .stderr(predicate::str::contains("text CIF, not BinaryCIF"));
+    }
+}
+
 /// CIF can't express a loop without values, so empty categories are left out.
 #[test]
 fn convert_leaves_out_empty_categories() {

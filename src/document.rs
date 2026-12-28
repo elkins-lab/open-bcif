@@ -253,13 +253,69 @@ pub fn read_bytes(data: &[u8], options: &ReadOptions) -> anyhow::Result<File> {
 
 /// Read a BinaryCIF file (plain or gzip-compressed) from any reader.
 pub fn read_from<R: Read>(reader: R, options: &ReadOptions) -> anyhow::Result<File> {
-    let mut reader = BufReader::new(reader);
-    let is_gzip = reader.fill_buf()?.starts_with(&[0x1f, 0x8b]);
-    if is_gzip {
-        read_uncompressed(BufReader::new(MultiGzDecoder::new(reader)), options)
-    } else {
-        read_uncompressed(reader, options)
+    // Match once here rather than on each of the parser's many small reads.
+    match Input::new(reader)? {
+        Input::Plain(reader) => read_uncompressed(reader, options),
+        Input::Gzip(reader) => read_uncompressed(reader, options),
     }
+}
+
+/// Buffered BinaryCIF input that is decompressed if it is gzip.
+pub(crate) enum Input<R: Read> {
+    Plain(BufReader<R>),
+    Gzip(BufReader<MultiGzDecoder<BufReader<R>>>),
+}
+
+impl<R: Read> Input<R> {
+    /// Detects gzip from the first bytes. Fails if the content is text CIF, which
+    /// would otherwise give an obscure MessagePack error.
+    pub(crate) fn new(reader: R) -> anyhow::Result<Self> {
+        let mut reader = BufReader::new(reader);
+        let is_gzip = reader.fill_buf()?.starts_with(&[0x1f, 0x8b]);
+        let mut input = if is_gzip {
+            Input::Gzip(BufReader::new(MultiGzDecoder::new(reader)))
+        } else {
+            Input::Plain(reader)
+        };
+        let start = match &mut input {
+            Input::Plain(r) => r.fill_buf()?,
+            Input::Gzip(r) => r.fill_buf()?,
+        };
+        anyhow::ensure!(
+            !looks_like_text_cif(start),
+            "Input is text CIF, not BinaryCIF. Read it with read_cif() in Python or \
+             cif::read_path in Rust, or convert it with `open-bcif convert -f bcif`"
+        );
+        Ok(input)
+    }
+}
+
+impl<R: Read> Read for Input<R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        match self {
+            Input::Plain(r) => r.read(buf),
+            Input::Gzip(r) => r.read(buf),
+        }
+    }
+
+    // Forwarded because BufReader's version is faster than the default for the many
+    // small reads of MessagePack parsing.
+    fn read_exact(&mut self, buf: &mut [u8]) -> std::io::Result<()> {
+        match self {
+            Input::Plain(r) => r.read_exact(buf),
+            Input::Gzip(r) => r.read_exact(buf),
+        }
+    }
+}
+
+/// True if data starts, after whitespace, with a comment or `data_`. BinaryCIF starts
+/// with a MessagePack map, whose first byte is never ASCII.
+fn looks_like_text_cif(start: &[u8]) -> bool {
+    let start = start.trim_ascii_start();
+    start.starts_with(b"#")
+        || start
+            .get(..5)
+            .is_some_and(|word| word.eq_ignore_ascii_case(b"data_"))
 }
 
 fn read_uncompressed<R: Read>(reader: R, options: &ReadOptions) -> anyhow::Result<File> {

@@ -1,8 +1,9 @@
+use crate::document::Input;
 use crate::encoding::decoders;
 use crate::streaming::parser::StreamingParser;
 use anyhow::Context;
 use std::fs::File;
-use std::io::{BufReader, BufWriter, Write};
+use std::io::{BufWriter, Write};
 
 /// Convert between BinaryCIF and text CIF. `format` is the output format: "cif"
 /// (input BinaryCIF) or "bcif" (input text mmCIF, plain or gzip-compressed).
@@ -22,8 +23,7 @@ pub fn convert(input_path: &str, output_path: &str, format: &str) -> anyhow::Res
     }
 
     let file = File::open(input_path).context("Failed to open input file")?;
-    let reader = BufReader::new(file);
-    let mut parser = StreamingParser::new(reader);
+    let mut parser = StreamingParser::new(Input::new(file)?);
 
     let (_, _, block_count) = parser.parse_file_metadata()?;
 

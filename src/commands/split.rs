@@ -1,16 +1,16 @@
+use crate::document::Input;
 use crate::streaming::parser::StreamingParser;
 use crate::streaming::writer::{
     write_block_start, write_category_start, write_column, write_file_start,
 };
 use anyhow::Context;
 use std::fs::File;
-use std::io::{BufReader, BufWriter, Write};
+use std::io::{BufWriter, Write};
 use std::path::Path;
 
 pub fn split(input_path: &str, output_dir: &str) -> anyhow::Result<()> {
     let file = File::open(input_path).context("Failed to open input file")?;
-    let reader = BufReader::new(file);
-    let mut parser = StreamingParser::new(reader);
+    let mut parser = StreamingParser::new(Input::new(file)?);
 
     println!("Splitting BinaryCIF file: {}", input_path);
     let (version, encoder, block_count) = parser.parse_file_metadata()?;
@@ -64,6 +64,7 @@ mod tests {
     use super::*;
     use crate::test_utils::create_sample_bcif;
     use std::fs;
+    use std::io::BufReader;
 
     #[test]
     fn test_split_functional() {

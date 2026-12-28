@@ -94,3 +94,12 @@ def test_max_rows():
     assert open_bcif.read_cif(TEXT, max_rows=327).block["atom_site"].row_count == 327
     with pytest.raises(ValueError, match="atom_site has 327 rows"):
         open_bcif.read_cif(TEXT.read_bytes(), max_rows=326)
+
+
+def test_read_points_to_read_cif_for_text(tmp_path):
+    text = b"# comment\ndata_X\n_a.b 1\n"
+    path = tmp_path / "x.cif.gz"
+    path.write_bytes(gzip.compress(text))
+    for source in (text, b"\n  data_X\n_a.b 1\n", path):
+        with pytest.raises(ValueError, match="read_cif"):
+            open_bcif.read(source)
