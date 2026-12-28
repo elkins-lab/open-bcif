@@ -25,6 +25,7 @@ from . import _core
 
 if TYPE_CHECKING:
     import pandas
+    from biotite.structure import AtomArray, AtomArrayStack
 
 __all__ = [
     "read",
@@ -580,6 +581,67 @@ class Block:
     def __iter__(self) -> Iterator[Category]:
         return iter(self._categories.values())
 
+    def to_biotite(
+        self,
+        model: int | None = 1,
+        *,
+        altloc: str = "first",
+        extra_fields: Iterable[str] | None = None,
+        use_author_fields: bool = False,
+        include_bonds: bool = False,
+    ) -> AtomArray | AtomArrayStack:
+        """The atoms as a biotite structure. Needs ``open-bcif[biotite]``.
+
+        >>> atoms = open_bcif.fetch("4hhb").block.to_biotite()
+
+        The columns are passed to biotite's own ``get_structure()``, so the result is
+        what biotite reads from the same file.
+
+        Parameters
+        ----------
+        model
+            The model to return as an ``AtomArray``: 1 for the first, -1 for the
+            last. ``None`` returns every model as an ``AtomArrayStack``, which
+            needs all models to have the same atoms.
+        altloc
+            Which alternate locations to keep in each residue: ``"first"``,
+            ``"occupancy"`` (the highest), or ``"all"``.
+        extra_fields
+            More annotations to add, such as ``"b_factor"``, ``"occupancy"``,
+            ``"charge"``, ``"atom_id"``, or any ``atom_site`` column.
+        use_author_fields
+            Use the authors' chain IDs and residue numbers (``auth_*``), as in PDB
+            files, instead of the ``label_*`` ones.
+        include_bonds
+            Add a ``BondList``.
+        """
+        from biotite.structure.io import pdbx
+
+        if "atom_site" not in self:
+            raise ValueError(f"block {self.header!r} has no atom_site category")
+        # The only categories get_structure() uses.
+        names = ["atom_site", "cell"]
+        if include_bonds:
+            names += ["chem_comp_bond", "struct_conn"]
+        block = pdbx.BinaryCIFBlock()
+        for name in names:
+            if name in self and len(self[name]):
+                # Assigned one by one: biotite 1.0 needs that to find them by name.
+                block[name] = pdbx.BinaryCIFCategory(
+                    {
+                        column: pdbx.BinaryCIFColumn(values, mask)
+                        for column, (values, mask) in self[name]._fixed_width_columns().items()
+                    }
+                )
+        return pdbx.get_structure(
+            block,
+            model=model,
+            altloc=altloc,
+            extra_fields=None if extra_fields is None else list(extra_fields),
+            use_author_fields=use_author_fields,
+            include_bonds=include_bonds,
+        )
+
     def __repr__(self) -> str:
         return f"<open_bcif.Block {self.header!r} categories={len(self)}>"
 
@@ -620,6 +682,14 @@ class Category:
                 raise KeyError(name)
         decoded = self._raw.decode_many(self._block, self._index, names)
         return {name: _make_column(name, *d) for name, d in zip(names, decoded)}
+
+    def _fixed_width_columns(self) -> dict[str, tuple[np.ndarray, np.ndarray | None]]:
+        """``{name: (values, mask)}``, with text as numpy ``<U`` arrays, not objects."""
+        decoded = self._raw.decode_many(self._block, self._index, self.columns)
+        return {
+            name: _make_arrays(*column, text_dtype=str)
+            for name, column in zip(self.columns, decoded)
+        }
 
     def __getitem__(self, name: str) -> np.ndarray:
         return self.column(name).values
@@ -671,6 +741,13 @@ class Category:
 
 def _make_column(name: str, kind: str, values: Any, mask: bytes | None) -> Column:
     """Build a Column from the extension's ``(kind, values, mask)`` tuple."""
+    return Column(name, *_make_arrays(kind, values, mask, text_dtype=object))
+
+
+def _make_arrays(
+    kind: str, values: Any, mask: bytes | None, text_dtype: type
+) -> tuple[np.ndarray, np.ndarray | None]:
+    """The ``(values, mask)`` arrays of a decoded column, with text as ``text_dtype``."""
     if kind == "int":
         array = np.frombuffer(values, dtype=np.int64)
     elif kind == "float":
@@ -678,11 +755,10 @@ def _make_column(name: str, kind: str, values: Any, mask: bytes | None) -> Colum
     else:
         # Strings arrive as BinaryCIF's table of distinct values plus row indices.
         strings, indices = values
-        table = np.empty(len(strings), dtype=object)
-        table[:] = strings
+        table = np.array(strings, dtype=text_dtype)
         array = table[np.frombuffer(indices, dtype=np.uint32)]
     mask_array = None if mask is None else np.frombuffer(mask, dtype=np.uint8)
-    return Column(name, array, mask_array)
+    return array, mask_array
 
 
 class Column:
