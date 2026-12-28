@@ -46,7 +46,8 @@ backbone = df[(df["group_PDB"] == "ATOM") & df["label_atom_id"].isin(["N", "CA",
 open_bcif.write("4hhb_backbone.bcif", {"atom_site": backbone}, header="4HHB")
 ```
 
-See the [Python guide](https://elkins-lab.github.io/open-bcif/python.html) for the full API.
+See the [Python guide](https://elkins-lab.github.io/open-bcif/python.html) for the full API, or try it in
+your browser, from a PDB ID to a contact map: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/open-bcif/blob/main/notebooks/quickstart.ipynb)
 
 ---
 

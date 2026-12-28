@@ -10,6 +10,8 @@ pip install "open-bcif[pandas]"  # adds Category.to_pandas()
 pip install "open-bcif[biotite]" # adds Block.to_biotite()
 ```
 
+Try it in your browser: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/open-bcif/blob/main/notebooks/quickstart.ipynb)
+
 ## Quick start
 
 ```python
