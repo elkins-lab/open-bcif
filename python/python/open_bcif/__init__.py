@@ -13,7 +13,9 @@ from __future__ import annotations
 import gzip
 import numbers
 import os
+import re
 import sys
+import tempfile
 from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any, BinaryIO, Iterable, Iterator, Union
 
@@ -27,6 +29,7 @@ if TYPE_CHECKING:
 __all__ = [
     "read",
     "read_cif",
+    "fetch",
     "write",
     "encode",
     "File",
@@ -160,6 +163,98 @@ def read_cif(
     else:
         raw = _core.read_cif_path(os.fspath(source), names, max_rows, max_bytes)
     return File(raw)
+
+
+#: Where :func:`fetch` downloads entries from.
+_FETCH_URL = "https://models.rcsb.org/{}.bcif.gz"
+
+#: ``4hhb`` or the extended form ``pdb_00004hhb``.
+_PDB_ID = re.compile(r"[0-9][a-z0-9]{3}|pdb_[a-z0-9]{8}")
+
+
+def fetch(
+    pdb_id: str,
+    categories: Iterable[str] | None = None,
+    *,
+    cache_dir: str | os.PathLike[str] | None = None,
+    max_rows: int | None = None,
+    max_bytes: int | None = None,
+    timeout: float = 60,
+) -> File:
+    """Download a PDB entry from RCSB PDB as BinaryCIF and read it.
+
+    >>> atoms = open_bcif.fetch("4hhb").block["atom_site"]
+
+    Parameters
+    ----------
+    pdb_id
+        A PDB ID such as ``"4hhb"``, or in the extended form ``"pdb_00004hhb"``.
+        Upper and lower case are the same.
+    categories
+        If given, keep only these categories, as in :func:`read`. The whole
+        entry is still downloaded (and cached).
+    cache_dir
+        If given, a folder to keep downloaded files in (created if needed). An
+        entry already there is read without a download, so delete its file to
+        get a newer revision. By default nothing is saved.
+    max_rows, max_bytes
+        Limits on what to accept, as in :func:`read`.
+    timeout
+        Seconds to wait for the server before giving up.
+
+    Raises
+    ------
+    ValueError
+        If ``pdb_id`` is not a PDB ID, or the file is over a limit.
+    FileNotFoundError
+        If RCSB PDB has no such entry.
+    OSError
+        If the download fails.
+    """
+    entry = str(pdb_id).strip().lower()
+    if not _PDB_ID.fullmatch(entry):
+        raise ValueError(f"{pdb_id!r} is not a PDB ID such as '4hhb' or 'pdb_00004hhb'")
+    path = None if cache_dir is None else os.path.join(os.fspath(cache_dir), f"{entry}.bcif.gz")
+    if path is not None and os.path.exists(path):
+        return read(path, categories, max_rows=max_rows, max_bytes=max_bytes)
+    data = _download(_FETCH_URL.format(entry), entry, max_bytes, timeout)
+    file = read(data, categories, max_rows=max_rows, max_bytes=max_bytes)
+    # Only save what could be read, so a broken download is not kept.
+    if path is not None:
+        _save(path, data)
+    return file
+
+
+def _download(url: str, entry: str, max_bytes: int | None, timeout: float) -> bytes:
+    # Imported here because they are slow to import and only fetch() needs them.
+    import http.client
+    import urllib.error
+    import urllib.request
+
+    request = urllib.request.Request(url, headers={"User-Agent": f"open-bcif/{__version__}"})
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            return _read_stream(response, max_bytes)
+    except urllib.error.HTTPError as error:
+        if error.code == 404:
+            raise FileNotFoundError(f"RCSB PDB has no entry {entry!r} ({url})") from None
+        raise
+    except http.client.HTTPException as error:
+        raise OSError(f"Download of {url} failed: {error!r}") from error
+
+
+def _save(path: str, data: bytes) -> None:
+    """Write a file in one step, so another process never sees part of it."""
+    folder = os.path.dirname(path) or "."
+    os.makedirs(folder, exist_ok=True)
+    handle, temporary = tempfile.mkstemp(dir=folder, prefix=".download-")
+    try:
+        with os.fdopen(handle, "wb") as f:
+            f.write(data)
+        os.replace(temporary, path)
+    except BaseException:
+        os.unlink(temporary)
+        raise
 
 
 Data = Union["File", "Block", Mapping[str, Any]]
