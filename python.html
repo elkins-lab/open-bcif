@@ -202,7 +202,8 @@ f = open_bcif.read(data)
 <p>When reading files you didn't make, such as uploads, set a row limit. Run-length
 encoding can describe billions of rows in a few bytes, so a small file can decode
 to far more memory than it occupies; with <code>max_rows</code>, such a file raises
-<code>ValueError</code> before anything is decoded:</p>
+<code>ValueError</code> before anything is decoded. It doesn't limit how far gzip-compressed
+input expands, so also check the decompressed size of untrusted <code>.gz</code> files:</p>
 <pre><code class="language-python">f = open_bcif.read(upload, max_rows=10_000_000)
 </code></pre>
 <h2 id="reading-text-mmcif"><a class="header" href="#reading-text-mmcif">Reading text mmCIF</a></h2>
@@ -245,8 +246,9 @@ fast and exact:</p>
 </code></pre>
 <p><code>open_bcif.encode(data, header=...)</code> returns the bytes instead of writing a file.</p>
 <p>Integer columns must fit in int32 (or uint32), the largest integers BinaryCIF
-stores. Missing values come from a <code>Column</code>'s mask, pandas missing values, and
-<code>None</code> in lists or object arrays; the last two are written as <code>?</code>. <code>NaN</code> in a
+stores. Missing values come from a <code>Column</code>'s mask, pandas missing values, masked
+entries of numpy masked arrays, and <code>None</code> in lists or object arrays; all but the
+first are written as <code>?</code>. <code>NaN</code> in a
 numpy float array is a value, not a missing one.</p>
 <h2 id="api"><a class="header" href="#api">API</a></h2>
 <div class="table-wrapper"><table><thead><tr><th>Object</th><th>What it gives you</th></tr></thead><tbody>

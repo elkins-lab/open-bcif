@@ -177,10 +177,11 @@
                         <h1 id="cli-reference"><a class="header" href="#cli-reference">CLI Reference</a></h1>
 <p>Run <code>open-bcif --help</code> or <code>open-bcif &lt;COMMAND&gt; --help</code> for the built-in help.
 Set <code>RUST_LOG=debug</code> for more detailed logging.</p>
+<p>Every command reads BinaryCIF either plain or gzip-compressed (<code>.bcif.gz</code>).</p>
 <h2 id="inspect"><a class="header" href="#inspect"><code>inspect</code></a></h2>
 <p>Lists a file's data blocks and categories with row and column counts. With
 <code>--category</code>, lists that category's columns instead: value type, number of missing
-values (<code>.</code> or <code>?</code>), and encoding chain. Gzip-compressed input (<code>.bcif.gz</code>) works.</p>
+values (<code>.</code> or <code>?</code>), and encoding chain.</p>
 <pre><code class="language-bash">open-bcif inspect &lt;INPUT&gt; [-c, --category &lt;NAME&gt;] [--json]
 </code></pre>
 <pre><code class="language-text">$ open-bcif inspect 1crn_pdbe.bcif -c atom_site   # PDBe copy, written by Mol*
@@ -225,8 +226,8 @@ the inputs.</p>
 </code></pre>
 <h2 id="convert"><a class="header" href="#convert"><code>convert</code></a></h2>
 <p>Converts between BinaryCIF and text CIF. With <code>-f cif</code>, decodes a BinaryCIF file
-to text CIF. With <code>-f bcif</code>, encodes a text mmCIF file (plain or <code>.cif.gz</code>) as
-BinaryCIF.</p>
+to text CIF, leaving out categories with no rows (CIF can't express them). With
+<code>-f bcif</code>, encodes a text mmCIF file (plain or <code>.cif.gz</code>) as BinaryCIF.</p>
 <pre><code class="language-bash">open-bcif convert &lt;INPUT&gt; -o, --output &lt;OUTPUT&gt; -f, --format &lt;cif|bcif&gt;
 open-bcif convert 1crn.cif.gz -o 1crn.bcif -f bcif
 </code></pre>
