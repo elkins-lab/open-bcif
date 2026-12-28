@@ -1,12 +1,11 @@
+use crate::document::Input;
 use crate::streaming::parser::StreamingParser;
 use indicatif::{ProgressBar, ProgressStyle};
 use std::fs::File;
-use std::io::BufReader;
 
 pub fn validate(input_path: &str) -> anyhow::Result<()> {
     let file = File::open(input_path)?;
-    let reader = BufReader::new(file);
-    let mut parser = StreamingParser::new(reader);
+    let mut parser = StreamingParser::new(Input::new(file)?);
 
     println!("Parsing BinaryCIF file: {}", input_path);
     let (version, encoder, block_count) = parser.parse_file_metadata()?;

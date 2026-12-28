@@ -62,7 +62,7 @@ pub enum Commands {
     },
     /// Converts BinaryCIF to text CIF, or text mmCIF to BinaryCIF
     Convert {
-        /// Path to the input file: BinaryCIF for "cif", text mmCIF (.cif or .cif.gz) for "bcif"
+        /// Path to the input file: BinaryCIF (.bcif or .bcif.gz) for "cif", text mmCIF (.cif or .cif.gz) for "bcif"
         input: String,
         /// Path to the output file
         #[arg(short, long)]

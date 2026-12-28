@@ -72,7 +72,8 @@ def read(
         If given, raise ``ValueError`` for a file with a category of more than
         this many rows. Run-length encoding can describe billions of rows in a
         few bytes, so set a limit when reading files you did not make, such as
-        uploads; over-limit files fail before anything is decoded.
+        uploads; over-limit files fail before anything is decoded. This does not
+        limit how far gzip-compressed input expands.
 
     Raises
     ------
@@ -193,8 +194,9 @@ def encode(data: Data, *, header: str | None = None) -> bytes:
     -----
     Integer columns must fit in int32 or uint32. Floats are stored exactly.
     Missing values (``.`` or ``?`` in CIF) come from a :class:`Column`'s mask,
-    from pandas missing values, and from ``None`` in lists or object arrays;
-    the last two are written as ``?``. ``NaN`` in a numpy float array is
+    from pandas missing values, from masked entries of numpy masked arrays, and
+    from ``None`` in lists or object arrays; all but the first are written as
+    ``?``. ``NaN`` in a numpy float array is
     stored as a value, not as missing.
     """
     writer = _core.Writer()
@@ -225,8 +227,13 @@ def _add_block(writer: Any, header: str, categories: Block | Mapping[str, Any]) 
         items: Iterable[tuple[str, Any]] = ((c.name, c) for c in categories)
     else:
         items = categories.items()
+    seen = set()
     for name, table in items:
-        _add_category(writer, str(name), table)
+        name = _strip(str(name))
+        if name in seen:
+            raise ValueError(f"category {name!r} is given twice (the leading underscore is optional)")
+        seen.add(name)
+        _add_category(writer, name, table)
 
 
 def _add_category(writer: Any, name: str, table: Any) -> None:
@@ -272,17 +279,38 @@ def _missing_mask(missing: np.ndarray) -> np.ndarray | None:
     return np.where(missing, MASK_UNKNOWN, MASK_PRESENT).astype(np.uint8)
 
 
+def _fill_masked(array: np.ma.MaskedArray) -> tuple[np.ndarray, np.ndarray | None]:
+    """A masked array's values, with hidden ones blanked, and its mask."""
+    missing = np.ma.getmaskarray(array)
+    values = np.array(array.data)  # a copy: the caller's array must not change
+    values[missing] = None if values.dtype == object else np.zeros((), values.dtype)
+    return values, _missing_mask(missing)
+
+
 def _column_spec(name: str, value: Any) -> tuple[str, str, Any, bytes | None, int]:
     """``(name, kind, payload, mask, rows)`` for the extension's ``add_category``."""
     mask: np.ndarray | None = None
     if isinstance(value, Column):
-        values = np.asarray(value.values)
+        if isinstance(value.values, np.ma.MaskedArray):
+            values, mask = _fill_masked(value.values)
+        else:
+            values = np.asarray(value.values)
         if value.mask is not None:
-            mask = np.asarray(value.mask, dtype=np.uint8)
+            own = np.asarray(value.mask, dtype=np.uint8)
+            # The column's own mask wins, as it can tell "." from "?".
+            if mask is None or own.shape != mask.shape:
+                mask = own
+            else:
+                mask = np.where(own == MASK_PRESENT, mask, own)
+    elif isinstance(value, np.ma.MaskedArray):
+        values, mask = _fill_masked(value)
     elif _is_pandas(value, "Series"):
         mask = _missing_mask(value.isna().to_numpy(dtype=bool))
         kind = value.dtype.kind
-        if kind in "biu":
+        if kind == "u":
+            # Not int64: values over its maximum would wrap around. Checked below.
+            values = value.to_numpy(dtype=np.uint64, na_value=0)
+        elif kind in "bi":
             values = value.to_numpy(dtype=np.int64, na_value=0)
         elif kind == "f":
             values = value.to_numpy(dtype=np.float64, na_value=0.0)

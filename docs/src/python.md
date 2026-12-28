@@ -39,7 +39,8 @@ f = open_bcif.read(data)
 When reading files you didn't make, such as uploads, set a row limit. Run-length
 encoding can describe billions of rows in a few bytes, so a small file can decode
 to far more memory than it occupies; with `max_rows`, such a file raises
-`ValueError` before anything is decoded:
+`ValueError` before anything is decoded. It doesn't limit how far gzip-compressed
+input expands, so also check the decompressed size of untrusted `.gz` files:
 
 ```python
 f = open_bcif.read(upload, max_rows=10_000_000)
@@ -98,8 +99,9 @@ open_bcif.write("1crn_small.bcif", {"atom_site": f.block["atom_site"],
 `open_bcif.encode(data, header=...)` returns the bytes instead of writing a file.
 
 Integer columns must fit in int32 (or uint32), the largest integers BinaryCIF
-stores. Missing values come from a `Column`'s mask, pandas missing values, and
-`None` in lists or object arrays; the last two are written as `?`. `NaN` in a
+stores. Missing values come from a `Column`'s mask, pandas missing values, masked
+entries of numpy masked arrays, and `None` in lists or object arrays; all but the
+first are written as `?`. `NaN` in a
 numpy float array is a value, not a missing one.
 
 ## API

@@ -42,8 +42,10 @@ jobs:
           seconds=${{ github.event_name == 'schedule' && 1200 || 120 }}
           mkdir -p corpus/${{ matrix.target }}
           # The prebuilt cargo-fuzz is a musl binary and would default to its own target.
+          # libFuzzer's own memory use passes the default 2 GB limit in the weekly run.
+          # malloc_limit_mb still catches any single huge allocation by the library.
           cargo fuzz run --target x86_64-unknown-linux-gnu ${{ matrix.target }} corpus/${{ matrix.target }} seeds/${{ matrix.target }} ../tests/data -- \
-            -max_total_time=$seconds -max_len=8192 ${{ matrix.options }}
+            -max_total_time=$seconds -max_len=8192 -rss_limit_mb=6144 -malloc_limit_mb=2048 ${{ matrix.options }}
       - name: Upload failing input
         if: failure()
         uses: actions/upload-artifact@v4

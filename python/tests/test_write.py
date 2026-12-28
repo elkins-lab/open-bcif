@@ -158,3 +158,60 @@ def test_header_rules():
 def test_invalid_input(table, error, match):
     with pytest.raises(error, match=match):
         open_bcif.encode({"c": table}, header="X")
+
+
+@pytest.mark.parametrize("dtype", ["uint64", "UInt64"])
+def test_large_unsigned_series_is_rejected(dtype):
+    # These used to wrap around to negative numbers.
+    pd = pytest.importorskip("pandas")
+    for value in (2**63, 2**64 - 1):
+        with pytest.raises(ValueError, match="too large"):
+            open_bcif.encode({"c": {"v": pd.Series([value, 3], dtype=dtype)}}, header="X")
+
+
+def test_unsigned_series_in_range_round_trips():
+    pd = pytest.importorskip("pandas")
+    table = {
+        "plain": pd.Series([0, 7, 2**32 - 1], dtype="uint64"),
+        "nullable": pd.Series([0, None, 2**32 - 1], dtype="UInt64"),
+    }
+    category = open_bcif.read(open_bcif.encode({"c": table}, header="X")).block["c"]
+    assert category.column("plain").to_list() == [0, 7, 2**32 - 1]
+    assert category.column("nullable").to_list() == [0, None, 2**32 - 1]
+
+
+def test_masked_arrays_keep_their_mask():
+    objects = np.ma.array(["x", "y", "z"], dtype=object, mask=[False, True, False])
+    table = {
+        # Hidden values must not matter, even if BinaryCIF can't store them.
+        "i": np.ma.array([1, 2**40, 3], mask=[False, True, False]),
+        "u": np.ma.array([1, 2**64 - 1, 3], dtype=np.uint64, mask=[False, True, False]),
+        "f": np.ma.array([1.5, 2.5, 3.5], mask=[False, True, False]),
+        "s": np.ma.array(["a", "b", "c"], mask=[False, True, False]),
+        "o": objects,
+        "none_masked": np.ma.array([1, 2, 3]),
+        "column": Column(
+            "column",
+            np.ma.array([1, 2, 3], mask=[False, True, True]),
+            np.array([MASK_PRESENT, MASK_NOT_APPLICABLE, MASK_PRESENT], dtype=np.uint8),
+        ),
+    }
+    category = open_bcif.read(open_bcif.encode({"c": table}, header="X")).block["c"]
+    assert category.column("i").to_list() == [1, None, 3]
+    assert category.column("i").mask.tolist() == [MASK_PRESENT, MASK_UNKNOWN, MASK_PRESENT]
+    assert category.column("u").to_list() == [1, None, 3]
+    assert category.column("f").to_list() == [1.5, None, 3.5]
+    assert category.column("s").to_list() == ["a", None, "c"]
+    assert category.column("o").to_list() == ["x", None, "z"]
+    assert category.column("none_masked").mask is None
+    assert category.column("column").mask.tolist() == [
+        MASK_PRESENT,
+        MASK_NOT_APPLICABLE,
+        MASK_UNKNOWN,
+    ]
+    assert objects.data.tolist() == ["x", "y", "z"]  # the caller's array is untouched
+
+
+def test_duplicate_category_names_are_rejected():
+    with pytest.raises(ValueError, match="twice"):
+        open_bcif.encode({"a": {"x": [1]}, "_a": {"x": [2]}}, header="X")

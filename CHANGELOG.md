@@ -1,5 +1,23 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `open-bcif validate`, `split`, `merge`, and `convert -f cif` accept gzip-compressed BinaryCIF, as `inspect` and `get` already did.
+- Writing numpy masked arrays from Python: masked entries become missing values (`?`). The mask used to be ignored, so hidden values were written as if present.
+
+### Changed
+
+- Reading a text CIF file as BinaryCIF now fails with an error that says so and points to `read_cif()`, instead of a MessagePack error.
+- `open_bcif.write()` and `encode()` raise `ValueError` if a mapping names the same category twice, with and without the leading underscore.
+
+### Fixed
+
+- `open-bcif convert -f cif` wrote categories with no rows as loops without values, which CIF parsers reject. They are now left out.
+- `open-bcif merge`, `split`, and `convert -f cif` could report success when the end of the output could not be written, for example on a full disk, leaving a truncated or empty file. They now fail with the error.
+- Writing a pandas `uint64` or `UInt64` Series from Python stored values of 2^63 or more as negative numbers when the result fit in int32 (2^64 - 1 became -1). They now raise `ValueError`, as numpy arrays already did.
+
 ## [0.5.1] - 2026-12-20
 
 ### Added

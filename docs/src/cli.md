@@ -3,11 +3,13 @@
 Run `open-bcif --help` or `open-bcif <COMMAND> --help` for the built-in help.
 Set `RUST_LOG=debug` for more detailed logging.
 
+Every command reads BinaryCIF either plain or gzip-compressed (`.bcif.gz`).
+
 ## `inspect`
 
 Lists a file's data blocks and categories with row and column counts. With
 `--category`, lists that category's columns instead: value type, number of missing
-values (`.` or `?`), and encoding chain. Gzip-compressed input (`.bcif.gz`) works.
+values (`.` or `?`), and encoding chain.
 
 ```bash
 open-bcif inspect <INPUT> [-c, --category <NAME>] [--json]
@@ -76,8 +78,8 @@ open-bcif merge <INPUTS>... -o, --output <OUTPUT>
 ## `convert`
 
 Converts between BinaryCIF and text CIF. With `-f cif`, decodes a BinaryCIF file
-to text CIF. With `-f bcif`, encodes a text mmCIF file (plain or `.cif.gz`) as
-BinaryCIF.
+to text CIF, leaving out categories with no rows (CIF can't express them). With
+`-f bcif`, encodes a text mmCIF file (plain or `.cif.gz`) as BinaryCIF.
 
 ```bash
 open-bcif convert <INPUT> -o, --output <OUTPUT> -f, --format <cif|bcif>

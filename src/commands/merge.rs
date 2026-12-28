@@ -1,10 +1,11 @@
+use crate::document::Input;
 use crate::streaming::parser::StreamingParser;
 use crate::streaming::writer::{
     write_block_start, write_category_start, write_column, write_file_start,
 };
 use anyhow::Context;
 use std::fs::File;
-use std::io::{BufReader, BufWriter};
+use std::io::{BufWriter, Write};
 use std::path::Path;
 
 pub fn merge(inputs: &[String], output_path: &str) -> anyhow::Result<()> {
@@ -46,8 +47,8 @@ pub fn merge(inputs: &[String], output_path: &str) -> anyhow::Result<()> {
     for input_path in inputs {
         let file = File::open(input_path)
             .with_context(|| format!("Failed to open input file: {}", input_path))?;
-        let reader = BufReader::new(file);
-        let mut parser = StreamingParser::new(reader);
+        let input = Input::new(file).with_context(|| format!("Failed to read {}", input_path))?;
+        let mut parser = StreamingParser::new(input);
 
         let (version, encoder, block_count) = parser.parse_file_metadata()?;
 
@@ -85,7 +86,7 @@ pub fn merge(inputs: &[String], output_path: &str) -> anyhow::Result<()> {
     for (input_path, (version, _, block_count)) in inputs.iter().zip(metadata.iter()) {
         let file = File::open(input_path)
             .with_context(|| format!("Failed to reopen input file: {}", input_path))?;
-        let mut parser = StreamingParser::new(BufReader::new(file));
+        let mut parser = StreamingParser::new(Input::new(file)?);
         let (actual_version, _, actual_count) = parser.parse_file_metadata()?;
         anyhow::ensure!(
             actual_version == *version && actual_count == *block_count,
@@ -105,6 +106,8 @@ pub fn merge(inputs: &[String], output_path: &str) -> anyhow::Result<()> {
         }
         parser.ensure_eof()?;
     }
+    // Dropping a BufWriter ignores write errors, so flush it explicitly.
+    writer.flush().context("Failed to write output file")?;
     println!("Merge successful.");
     Ok(())
 }
@@ -114,6 +117,7 @@ mod tests {
     use super::*;
     use crate::test_utils::create_sample_bcif;
     use std::fs;
+    use std::io::BufReader;
 
     #[test]
     fn test_merge_functional() {
