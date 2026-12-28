@@ -76,8 +76,8 @@ open-bcif merge <INPUTS>... -o, --output <OUTPUT>
 ## `convert`
 
 Converts between BinaryCIF and text CIF. With `-f cif`, decodes a BinaryCIF file
-to text CIF. With `-f bcif`, encodes a text mmCIF file (plain or `.cif.gz`) as
-BinaryCIF.
+to text CIF, leaving out categories with no rows (CIF can't express them). With
+`-f bcif`, encodes a text mmCIF file (plain or `.cif.gz`) as BinaryCIF.
 
 ```bash
 open-bcif convert <INPUT> -o, --output <OUTPUT> -f, --format <cif|bcif>

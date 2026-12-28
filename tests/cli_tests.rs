@@ -280,3 +280,38 @@ fn write_failures_are_reported() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+/// CIF can't express a loop without values, so empty categories are left out.
+#[test]
+fn convert_leaves_out_empty_categories() {
+    use open_bcif::document::{ColumnValues, DecodedColumn, ReadOptions};
+    use open_bcif::streaming::{Category, DataBlock, File};
+    let dir = std::env::temp_dir().join(format!("open-bcif-empty-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let category = |name: &str, values: Vec<i64>| {
+        let column = DecodedColumn {
+            name: "x".into(),
+            values: ColumnValues::Int(values),
+            mask: None,
+        };
+        Category::encode(name, &[column]).unwrap()
+    };
+    File::new(vec![DataBlock {
+        header: "A".into(),
+        categories: vec![category("empty", vec![]), category("full", vec![1, 2])],
+    }])
+    .write_path(dir.join("in.bcif"))
+    .unwrap();
+    Command::cargo_bin("open-bcif")
+        .unwrap()
+        .current_dir(&dir)
+        .args(["convert", "in.bcif", "-f", "cif", "-o", "out.cif"])
+        .assert()
+        .success();
+    let text = fs::read_to_string(dir.join("out.cif")).unwrap();
+    assert!(!text.contains("_empty"), "{text}");
+    assert_eq!(text.matches("loop_").count(), 1, "{text}");
+    let back = open_bcif::cif::parse(&text, &ReadOptions::default()).unwrap();
+    assert_eq!(back.data_blocks[0].categories.len(), 1);
+    fs::remove_dir_all(dir).unwrap();
+}

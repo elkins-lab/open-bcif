@@ -47,6 +47,10 @@ pub fn convert(input_path: &str, output_path: &str, format: &str) -> anyhow::Res
                 decoded_columns.push((column.name, values));
             }
 
+            if category.row_count == 0 || decoded_columns.is_empty() {
+                // CIF has no way to write a loop without values.
+                continue;
+            }
             if category.row_count == 1 {
                 // Key-value style for single-row categories
                 for (name, values) in decoded_columns {
