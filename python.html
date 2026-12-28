@@ -180,6 +180,7 @@ biology, backed by the <a href="https://github.com/elkins-lab/open-bcif">open-bc
 library. Columns decode straight to numpy arrays.</p>
 <pre><code class="language-bash">pip install open-bcif            # numpy only
 pip install &quot;open-bcif[pandas]&quot;  # adds Category.to_pandas()
+pip install &quot;open-bcif[biotite]&quot; # adds Block.to_biotite()
 </code></pre>
 <h2 id="quick-start"><a class="header" href="#quick-start">Quick start</a></h2>
 <pre><code class="language-python">import open_bcif
@@ -220,6 +221,18 @@ PDBx/mmCIF dictionary, as in the PDB's own BinaryCIF files: <code>int</code> and
 items become <code>int64</code> and <code>float64</code> arrays, and everything else is text. A numeric
 column holding a value that isn't a number is kept as text, so nothing is lost.
 An unquoted <code>.</code> or <code>?</code> is a missing value; a quoted <code>'.'</code> is the string <code>&quot;.&quot;</code>.</p>
+<h2 id="structures-in-biotite"><a class="header" href="#structures-in-biotite">Structures in biotite</a></h2>
+<p><code>Block.to_biotite()</code> returns the atoms as a <a href="https://www.biotite-python.org/">biotite</a>
+<code>AtomArray</code>, ready for its analysis functions:</p>
+<pre><code class="language-python">import biotite.structure as struc
+
+atoms = open_bcif.fetch(&quot;4hhb&quot;).block.to_biotite()
+backbone = atoms[struc.filter_peptide_backbone(atoms)]
+models = open_bcif.fetch(&quot;1l2y&quot;).block.to_biotite(model=None)  # every model, as a stack
+</code></pre>
+<p>Options choose the model, alternate locations, author or label numbering, extra
+annotations such as <code>b_factor</code>, and bonds. The columns go through biotite's own
+<code>get_structure()</code>, so the result is what biotite reads from the same file.</p>
 <h2 id="writing"><a class="header" href="#writing">Writing</a></h2>
 <p><code>open_bcif.write()</code> saves BinaryCIF. Each column gets a compact encoding chosen
 automatically, and reading the file back gives exactly the values written:</p>
@@ -259,7 +272,7 @@ numpy float array is a value, not a missing one.</p>
 <tr><td><code>open_bcif.write(target, data, header=None)</code></td><td>Writes to a path (gzip if it ends in <code>.gz</code>) or binary file object. Raises <code>TypeError</code> for unsupported data, <code>ValueError</code> for data BinaryCIF can't store.</td></tr>
 <tr><td><code>open_bcif.encode(data, header=None)</code></td><td>The same, as <code>bytes</code>.</td></tr>
 <tr><td><code>File</code></td><td><code>.version</code>, <code>.encoder</code>, <code>.blocks</code>, <code>.block</code> (the first block), <code>file[&quot;HEADER&quot;]</code> or <code>file[0]</code></td></tr>
-<tr><td><code>Block</code></td><td><code>.header</code>, <code>.categories</code> (names), <code>block[&quot;atom_site&quot;]</code>, <code>&quot;atom_site&quot; in block</code></td></tr>
+<tr><td><code>Block</code></td><td><code>.header</code>, <code>.categories</code> (names), <code>block[&quot;atom_site&quot;]</code>, <code>&quot;atom_site&quot; in block</code>, <code>.to_biotite(model=1, *, altloc=&quot;first&quot;, extra_fields=None, use_author_fields=False, include_bonds=False)</code></td></tr>
 <tr><td><code>Category</code></td><td><code>.name</code>, <code>.row_count</code>, <code>.columns</code>, <code>cat[&quot;col&quot;]</code> (numpy array), <code>cat.column(&quot;col&quot;)</code>, <code>cat.decode_columns()</code> (several columns at once, in parallel), <code>.to_dict()</code>, <code>.to_pandas()</code></td></tr>
 <tr><td><code>Column</code></td><td><code>.values</code>, <code>.mask</code> (<code>uint8</code> per row or <code>None</code>), <code>.present</code> (bool array), <code>.to_list()</code> (<code>None</code> for missing)</td></tr>
 </tbody></table>
