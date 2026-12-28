@@ -5,6 +5,7 @@
 ### Added
 
 - `open-bcif validate`, `split`, `merge`, and `convert -f cif` accept gzip-compressed BinaryCIF, as `inspect` and `get` already did.
+- Writing numpy masked arrays from Python: masked entries become missing values (`?`). The mask used to be ignored, so hidden values were written as if present.
 
 ### Changed
 

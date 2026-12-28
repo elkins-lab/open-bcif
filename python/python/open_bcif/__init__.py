@@ -193,8 +193,9 @@ def encode(data: Data, *, header: str | None = None) -> bytes:
     -----
     Integer columns must fit in int32 or uint32. Floats are stored exactly.
     Missing values (``.`` or ``?`` in CIF) come from a :class:`Column`'s mask,
-    from pandas missing values, and from ``None`` in lists or object arrays;
-    the last two are written as ``?``. ``NaN`` in a numpy float array is
+    from pandas missing values, from masked entries of numpy masked arrays, and
+    from ``None`` in lists or object arrays; all but the first are written as
+    ``?``. ``NaN`` in a numpy float array is
     stored as a value, not as missing.
     """
     writer = _core.Writer()
@@ -272,13 +273,31 @@ def _missing_mask(missing: np.ndarray) -> np.ndarray | None:
     return np.where(missing, MASK_UNKNOWN, MASK_PRESENT).astype(np.uint8)
 
 
+def _fill_masked(array: np.ma.MaskedArray) -> tuple[np.ndarray, np.ndarray | None]:
+    """A masked array's values, with hidden ones blanked, and its mask."""
+    missing = np.ma.getmaskarray(array)
+    values = np.array(array.data)  # a copy: the caller's array must not change
+    values[missing] = None if values.dtype == object else np.zeros((), values.dtype)
+    return values, _missing_mask(missing)
+
+
 def _column_spec(name: str, value: Any) -> tuple[str, str, Any, bytes | None, int]:
     """``(name, kind, payload, mask, rows)`` for the extension's ``add_category``."""
     mask: np.ndarray | None = None
     if isinstance(value, Column):
-        values = np.asarray(value.values)
+        if isinstance(value.values, np.ma.MaskedArray):
+            values, mask = _fill_masked(value.values)
+        else:
+            values = np.asarray(value.values)
         if value.mask is not None:
-            mask = np.asarray(value.mask, dtype=np.uint8)
+            own = np.asarray(value.mask, dtype=np.uint8)
+            # The column's own mask wins, as it can tell "." from "?".
+            if mask is None or own.shape != mask.shape:
+                mask = own
+            else:
+                mask = np.where(own == MASK_PRESENT, mask, own)
+    elif isinstance(value, np.ma.MaskedArray):
+        values, mask = _fill_masked(value)
     elif _is_pandas(value, "Series"):
         mask = _missing_mask(value.isna().to_numpy(dtype=bool))
         kind = value.dtype.kind

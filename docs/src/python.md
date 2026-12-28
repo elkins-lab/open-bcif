@@ -98,8 +98,9 @@ open_bcif.write("1crn_small.bcif", {"atom_site": f.block["atom_site"],
 `open_bcif.encode(data, header=...)` returns the bytes instead of writing a file.
 
 Integer columns must fit in int32 (or uint32), the largest integers BinaryCIF
-stores. Missing values come from a `Column`'s mask, pandas missing values, and
-`None` in lists or object arrays; the last two are written as `?`. `NaN` in a
+stores. Missing values come from a `Column`'s mask, pandas missing values, masked
+entries of numpy masked arrays, and `None` in lists or object arrays; all but the
+first are written as `?`. `NaN` in a
 numpy float array is a value, not a missing one.
 
 ## API
