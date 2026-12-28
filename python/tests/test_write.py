@@ -158,3 +158,23 @@ def test_header_rules():
 def test_invalid_input(table, error, match):
     with pytest.raises(error, match=match):
         open_bcif.encode({"c": table}, header="X")
+
+
+@pytest.mark.parametrize("dtype", ["uint64", "UInt64"])
+def test_large_unsigned_series_is_rejected(dtype):
+    # These used to wrap around to negative numbers.
+    pd = pytest.importorskip("pandas")
+    for value in (2**63, 2**64 - 1):
+        with pytest.raises(ValueError, match="too large"):
+            open_bcif.encode({"c": {"v": pd.Series([value, 3], dtype=dtype)}}, header="X")
+
+
+def test_unsigned_series_in_range_round_trips():
+    pd = pytest.importorskip("pandas")
+    table = {
+        "plain": pd.Series([0, 7, 2**32 - 1], dtype="uint64"),
+        "nullable": pd.Series([0, None, 2**32 - 1], dtype="UInt64"),
+    }
+    category = open_bcif.read(open_bcif.encode({"c": table}, header="X")).block["c"]
+    assert category.column("plain").to_list() == [0, 7, 2**32 - 1]
+    assert category.column("nullable").to_list() == [0, None, 2**32 - 1]

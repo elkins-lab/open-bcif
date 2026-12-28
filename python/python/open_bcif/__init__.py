@@ -282,7 +282,10 @@ def _column_spec(name: str, value: Any) -> tuple[str, str, Any, bytes | None, in
     elif _is_pandas(value, "Series"):
         mask = _missing_mask(value.isna().to_numpy(dtype=bool))
         kind = value.dtype.kind
-        if kind in "biu":
+        if kind == "u":
+            # Not int64: values over its maximum would wrap around. Checked below.
+            values = value.to_numpy(dtype=np.uint64, na_value=0)
+        elif kind in "bi":
             values = value.to_numpy(dtype=np.int64, na_value=0)
         elif kind == "f":
             values = value.to_numpy(dtype=np.float64, na_value=0.0)

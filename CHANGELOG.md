@@ -5,6 +5,7 @@
 ### Fixed
 
 - `open-bcif merge`, `split`, and `convert -f cif` could report success when the end of the output could not be written, for example on a full disk, leaving a truncated or empty file. They now fail with the error.
+- Writing a pandas `uint64` or `UInt64` Series from Python stored values of 2^63 or more as negative numbers when the result fit in int32 (2^64 - 1 became -1). They now raise `ValueError`, as numpy arrays already did.
 
 ## [0.5.1] - 2026-12-20
 
