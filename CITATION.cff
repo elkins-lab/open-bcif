@@ -5,9 +5,9 @@ type: software
 authors:
   - family-names: Elkins
     given-names: George
-version: 0.5.1
+version: 0.5.2
 doi: 10.5281/zenodo.21014222
-date-released: 2026-12-20
+date-released: 2026-12-28
 license: MIT
 repository-code: "https://github.com/elkins-lab/open-bcif"
 url: "https://elkins-lab.github.io/open-bcif/"

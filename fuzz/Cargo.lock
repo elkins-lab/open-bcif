@@ -128,7 +128,7 @@ dependencies = [
 
 [[package]]
 name = "open-bcif"
-version = "0.5.0"
+version = "0.5.2"
 dependencies = [
  "anyhow",
  "flate2",
