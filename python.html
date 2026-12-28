@@ -194,10 +194,9 @@ df = atoms.to_pandas()                   # &quot;.&quot; and &quot;?&quot; becom
 <p>Read only the categories you need, and skip the rest while streaming:</p>
 <pre><code class="language-python">f = open_bcif.read(&quot;big_entry.bcif&quot;, categories=[&quot;atom_site&quot;])
 </code></pre>
-<p>Download straight from the PDB:</p>
-<pre><code class="language-python">import urllib.request
-data = urllib.request.urlopen(&quot;https://models.rcsb.org/1crn.bcif&quot;).read()
-f = open_bcif.read(data)
+<p>Download an entry straight from RCSB PDB by its ID:</p>
+<pre><code class="language-python">atoms = open_bcif.fetch(&quot;4hhb&quot;).block[&quot;atom_site&quot;]
+f = open_bcif.fetch(&quot;4hhb&quot;, cache_dir=&quot;pdb_files&quot;)   # keeps the file for next time
 </code></pre>
 <p>When reading files you didn't make, such as uploads, set both limits. A small file
 can take far more memory than its size suggests, because gzip can expand a
@@ -256,6 +255,7 @@ numpy float array is a value, not a missing one.</p>
 <div class="table-wrapper"><table><thead><tr><th>Object</th><th>What it gives you</th></tr></thead><tbody>
 <tr><td><code>open_bcif.read(source, categories=None, *, max_rows=None, max_bytes=None)</code></td><td>A <code>File</code>. Raises <code>OSError</code> if the file can't be opened, <code>ValueError</code> if it isn't valid BinaryCIF or is over <code>max_rows</code> or <code>max_bytes</code>.</td></tr>
 <tr><td><code>open_bcif.read_cif(source, categories=None, *, max_rows=None, max_bytes=None)</code></td><td>A <code>File</code> from text mmCIF (<code>.cif</code> or <code>.cif.gz</code>), typed by the PDBx/mmCIF dictionary. Raises <code>OSError</code> or <code>ValueError</code> like <code>read()</code>.</td></tr>
+<tr><td><code>open_bcif.fetch(pdb_id, categories=None, *, cache_dir=None, max_rows=None, max_bytes=None, timeout=60)</code></td><td>A <code>File</code> downloaded from RCSB PDB. Raises <code>ValueError</code> if the ID isn't valid, <code>FileNotFoundError</code> if there is no such entry, <code>OSError</code> if the download fails.</td></tr>
 <tr><td><code>open_bcif.write(target, data, header=None)</code></td><td>Writes to a path (gzip if it ends in <code>.gz</code>) or binary file object. Raises <code>TypeError</code> for unsupported data, <code>ValueError</code> for data BinaryCIF can't store.</td></tr>
 <tr><td><code>open_bcif.encode(data, header=None)</code></td><td>The same, as <code>bytes</code>.</td></tr>
 <tr><td><code>File</code></td><td><code>.version</code>, <code>.encoder</code>, <code>.blocks</code>, <code>.block</code> (the first block), <code>file[&quot;HEADER&quot;]</code> or <code>file[0]</code></td></tr>
