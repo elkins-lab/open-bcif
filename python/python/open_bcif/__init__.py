@@ -72,7 +72,8 @@ def read(
         If given, raise ``ValueError`` for a file with a category of more than
         this many rows. Run-length encoding can describe billions of rows in a
         few bytes, so set a limit when reading files you did not make, such as
-        uploads; over-limit files fail before anything is decoded.
+        uploads; over-limit files fail before anything is decoded. This does not
+        limit how far gzip-compressed input expands.
 
     Raises
     ------

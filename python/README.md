@@ -39,7 +39,8 @@ f = open_bcif.read(data)
 When reading files you didn't make, such as uploads, set a row limit. Run-length
 encoding can describe billions of rows in a few bytes, so a small file can decode
 to far more memory than it occupies; with `max_rows`, such a file raises
-`ValueError` before anything is decoded:
+`ValueError` before anything is decoded. It doesn't limit how far gzip-compressed
+input expands, so also check the decompressed size of untrusted `.gz` files:
 
 ```python
 f = open_bcif.read(upload, max_rows=10_000_000)

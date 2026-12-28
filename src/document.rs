@@ -171,6 +171,9 @@ impl ReadOptions {
     /// column's declared `RunLength` sizes are also checked against the limit, so an
     /// over-limit file fails while reading, before anything is decoded. Only the
     /// categories kept by [`ReadOptions::categories`] are checked.
+    ///
+    /// This does not limit how far gzip-compressed input expands. For untrusted
+    /// `.gz` input, also limit the decompressed size yourself.
     pub fn max_rows(mut self, limit: u32) -> Self {
         self.max_rows = Some(limit);
         self
