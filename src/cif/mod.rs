@@ -25,11 +25,12 @@ mod types;
 
 pub use types::DICTIONARY_VERSION;
 
-use crate::document::{normalize_name, ReadOptions, ValueKind, MASK_PRESENT};
+use crate::document::{
+    normalize_name, over_byte_limit, Input, ReadOptions, ValueKind, MASK_PRESENT,
+};
 use crate::encoding::encoders;
 use crate::streaming::{Category, Column, DataBlock, File};
 use anyhow::Context;
-use flate2::bufread::MultiGzDecoder;
 use lexer::{Lexer, Token};
 use std::collections::HashMap;
 use std::io::Read;
@@ -58,19 +59,31 @@ pub fn item_kind(category: &str, item: &str) -> ValueKind {
 /// typed or encoded.
 pub fn read_path(path: impl AsRef<Path>, options: &ReadOptions) -> anyhow::Result<File> {
     let path = path.as_ref();
-    let data = std::fs::read(path).with_context(|| format!("Failed to read {}", path.display()))?;
-    read_bytes(&data, options).with_context(|| format!("Failed to convert {}", path.display()))
+    let file =
+        std::fs::File::open(path).with_context(|| format!("Failed to read {}", path.display()))?;
+    read_from(file, options).with_context(|| format!("Failed to convert {}", path.display()))
+}
+
+/// Encode text mmCIF (plain or gzip-compressed) from any reader as BinaryCIF. See
+/// [`read_path`].
+pub fn read_from<R: Read>(reader: R, options: &ReadOptions) -> anyhow::Result<File> {
+    let mut data = Vec::new();
+    Input::decompress(reader, options.byte_limit())?.read_to_end(&mut data)?;
+    parse_bytes(&data, options)
 }
 
 /// Encode text mmCIF (plain or gzip-compressed bytes) as BinaryCIF. See [`read_path`].
 pub fn read_bytes(data: &[u8], options: &ReadOptions) -> anyhow::Result<File> {
     if data.starts_with(&[0x1f, 0x8b]) {
-        let mut text = String::new();
-        MultiGzDecoder::new(data)
-            .read_to_string(&mut text)
-            .context("Input is gzip-compressed but not valid UTF-8 text")?;
-        return parse(&text, options);
+        return read_from(data, options);
     }
+    if let Some(limit) = options.byte_limit().filter(|&n| data.len() as u64 > n) {
+        return Err(over_byte_limit(limit).into());
+    }
+    parse_bytes(data, options)
+}
+
+fn parse_bytes(data: &[u8], options: &ReadOptions) -> anyhow::Result<File> {
     let text = std::str::from_utf8(data).map_err(|e| {
         let line = data[..e.valid_up_to()]
             .iter()
@@ -580,5 +593,27 @@ mod tests {
         encoder.write_all(b"data_GZ\n_x.y 1\n").unwrap();
         let file = read_bytes(&encoder.finish().unwrap(), &ReadOptions::default()).unwrap();
         assert_eq!(file.data_blocks[0].header, "GZ");
+    }
+    #[test]
+    fn max_bytes_limits_text_input() {
+        use flate2::{write::GzEncoder, Compression};
+        use std::io::Write;
+        let text = b"data_A\n_x.y 1\n";
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+        // Comments compress well, so the .gz is far smaller than the text.
+        let long = [&text[..], &b"#".repeat(100_000), b"\n"].concat();
+        encoder.write_all(&long).unwrap();
+        let gz = encoder.finish().unwrap();
+        let limit = |n: usize| ReadOptions::default().max_bytes(n as u64);
+        for (data, size) in [(&text[..], text.len()), (&gz, long.len())] {
+            assert!(read_bytes(data, &limit(size)).is_ok());
+            assert!(read_from(data, &limit(size)).is_ok());
+            for err in [
+                read_bytes(data, &limit(size - 1)).unwrap_err(),
+                read_from(data, &limit(size - 1)).unwrap_err(),
+            ] {
+                assert!(format!("{err:#}").contains("(max_bytes)"), "{err:#}");
+            }
+        }
     }
 }

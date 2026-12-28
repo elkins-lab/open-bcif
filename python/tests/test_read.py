@@ -160,3 +160,38 @@ def test_max_rows():
         open_bcif.read(path.read_bytes(), max_rows=326)
     # Only the kept categories are checked.
     assert open_bcif.read(path, ["entry"], max_rows=1).block.categories == ["entry"]
+
+
+def test_max_bytes_stops_gzip_bombs(tmp_path):
+    # 20 MB of one repeated letter, in about 20 kB of gzip.
+    plain = open_bcif.encode({"a": {"x": ["A" * 20_000_000]}}, header="X")
+    bomb = gzip.compress(plain)
+    assert len(bomb) < 100_000
+    path = tmp_path / "bomb.bcif.gz"
+    path.write_bytes(bomb)
+    for source in (path, bomb, io.BytesIO(bomb), plain, io.BytesIO(plain)):
+        with pytest.raises(ValueError, match="max_bytes"):
+            open_bcif.read(source, max_rows=10, max_bytes=1_000_000)
+    with pytest.raises(ValueError) as error:
+        open_bcif.read(bomb, max_bytes=1_000_000)
+    assert str(error.value) == "Input is larger than the limit of 1000000 bytes (max_bytes)"
+    assert open_bcif.read(bomb, max_bytes=len(plain)).block["a"].row_count == 1
+
+
+def test_max_bytes_stops_reading_streams():
+    class Endless(io.RawIOBase):
+        served = 0
+
+        def readable(self):
+            return True
+
+        def readinto(self, buffer):
+            self.served += len(buffer)
+            buffer[:] = bytes(len(buffer))
+            return len(buffer)
+
+    for read in (open_bcif.read, open_bcif.read_cif):
+        stream = Endless()
+        with pytest.raises(ValueError):
+            read(stream, max_bytes=5_000_000)
+        assert stream.served <= 6_000_000

@@ -47,7 +47,8 @@ pub fn merge(inputs: &[String], output_path: &str) -> anyhow::Result<()> {
     for input_path in inputs {
         let file = File::open(input_path)
             .with_context(|| format!("Failed to open input file: {}", input_path))?;
-        let input = Input::new(file).with_context(|| format!("Failed to read {}", input_path))?;
+        let input =
+            Input::new(file, None).with_context(|| format!("Failed to read {}", input_path))?;
         let mut parser = StreamingParser::new(input);
 
         let (version, encoder, block_count) = parser.parse_file_metadata()?;
@@ -86,7 +87,7 @@ pub fn merge(inputs: &[String], output_path: &str) -> anyhow::Result<()> {
     for (input_path, (version, _, block_count)) in inputs.iter().zip(metadata.iter()) {
         let file = File::open(input_path)
             .with_context(|| format!("Failed to reopen input file: {}", input_path))?;
-        let mut parser = StreamingParser::new(Input::new(file)?);
+        let mut parser = StreamingParser::new(Input::new(file, None)?);
         let (actual_version, _, actual_count) = parser.parse_file_metadata()?;
         anyhow::ensure!(
             actual_version == *version && actual_count == *block_count,

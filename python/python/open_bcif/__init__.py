@@ -56,6 +56,7 @@ def read(
     categories: Iterable[str] | None = None,
     *,
     max_rows: int | None = None,
+    max_bytes: int | None = None,
 ) -> File:
     """Read a BinaryCIF file.
 
@@ -72,8 +73,11 @@ def read(
         If given, raise ``ValueError`` for a file with a category of more than
         this many rows. Run-length encoding can describe billions of rows in a
         few bytes, so set a limit when reading files you did not make, such as
-        uploads; over-limit files fail before anything is decoded. This does not
-        limit how far gzip-compressed input expands.
+        uploads; over-limit files fail before anything is decoded.
+    max_bytes
+        If given, raise ``ValueError`` for input of more than this many bytes,
+        before or after decompression. A small gzip file can expand a
+        thousandfold; reading stops as soon as the limit is passed.
 
     Raises
     ------
@@ -84,12 +88,28 @@ def read(
     """
     names = None if categories is None else [str(c) for c in categories]
     if isinstance(source, (bytes, bytearray, memoryview)):
-        raw = _core.read_bytes(bytes(source), names, max_rows)
+        raw = _core.read_bytes(bytes(source), names, max_rows, max_bytes)
     elif hasattr(source, "read"):
-        raw = _core.read_bytes(source.read(), names, max_rows)
+        raw = _core.read_bytes(_read_stream(source, max_bytes), names, max_rows, max_bytes)
     else:
-        raw = _core.read_path(os.fspath(source), names, max_rows)
+        raw = _core.read_path(os.fspath(source), names, max_rows, max_bytes)
     return File(raw)
+
+
+def _read_stream(source: BinaryIO, max_bytes: int | None) -> bytes:
+    """The rest of a file object, or just enough of it to be over ``max_bytes``."""
+    if max_bytes is None:
+        return source.read()
+    chunks = []
+    size = 0
+    while size <= max_bytes:
+        # In pieces, as some file objects reserve memory for the size asked for.
+        chunk = source.read(min(max_bytes + 1 - size, 1 << 20))
+        if not chunk:
+            break
+        chunks.append(chunk)
+        size += len(chunk)
+    return b"".join(chunks)
 
 
 def read_cif(
@@ -97,6 +117,7 @@ def read_cif(
     categories: Iterable[str] | None = None,
     *,
     max_rows: int | None = None,
+    max_bytes: int | None = None,
 ) -> File:
     """Read a text mmCIF file, such as the ``.cif`` files the PDB distributes.
 
@@ -119,6 +140,10 @@ def read_cif(
     max_rows
         If given, raise ``ValueError`` for a file with a category of more than
         this many rows.
+    max_bytes
+        If given, raise ``ValueError`` for input of more than this many bytes,
+        before or after decompression. A small gzip file can expand a
+        thousandfold; reading stops as soon as the limit is passed.
 
     Raises
     ------
@@ -129,11 +154,11 @@ def read_cif(
     """
     names = None if categories is None else [str(c) for c in categories]
     if isinstance(source, (bytes, bytearray, memoryview)):
-        raw = _core.read_cif_bytes(bytes(source), names, max_rows)
+        raw = _core.read_cif_bytes(bytes(source), names, max_rows, max_bytes)
     elif hasattr(source, "read"):
-        raw = _core.read_cif_bytes(source.read(), names, max_rows)
+        raw = _core.read_cif_bytes(_read_stream(source, max_bytes), names, max_rows, max_bytes)
     else:
-        raw = _core.read_cif_path(os.fspath(source), names, max_rows)
+        raw = _core.read_cif_path(os.fspath(source), names, max_rows, max_bytes)
     return File(raw)
 
 

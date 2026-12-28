@@ -37,13 +37,20 @@ fn value_error(err: anyhow::Error) -> PyErr {
     PyValueError::new_err(format!("{err:#}"))
 }
 
-fn options(categories: Option<Vec<String>>, max_rows: Option<u32>) -> ReadOptions {
+fn options(
+    categories: Option<Vec<String>>,
+    max_rows: Option<u32>,
+    max_bytes: Option<u64>,
+) -> ReadOptions {
     let mut options = ReadOptions::default();
     if let Some(names) = categories {
         options = options.categories(names);
     }
     if let Some(limit) = max_rows {
         options = options.max_rows(limit);
+    }
+    if let Some(limit) = max_bytes {
+        options = options.max_bytes(limit);
     }
     options
 }
@@ -492,16 +499,17 @@ fn encode_column(
 
 /// Read a BinaryCIF file (plain or gzip-compressed) from disk.
 #[pyfunction]
-#[pyo3(signature = (path, categories=None, max_rows=None))]
+#[pyo3(signature = (path, categories=None, max_rows=None, max_bytes=None))]
 fn read_path(
     py: Python<'_>,
     path: PathBuf,
     categories: Option<Vec<String>>,
     max_rows: Option<u32>,
+    max_bytes: Option<u64>,
 ) -> PyResult<RawFile> {
     // Open first so a missing or unreadable file raises the matching OSError subclass.
     let file = std::fs::File::open(&path)?;
-    let options = options(categories, max_rows);
+    let options = options(categories, max_rows, max_bytes);
     let inner = py
         .detach(|| document::read_from(file, &options))
         .map_err(|e| value_error(e.context(format!("Failed to read {}", path.display()))))?;
@@ -510,14 +518,15 @@ fn read_path(
 
 /// Read a BinaryCIF file (plain or gzip-compressed) from bytes.
 #[pyfunction]
-#[pyo3(signature = (data, categories=None, max_rows=None))]
+#[pyo3(signature = (data, categories=None, max_rows=None, max_bytes=None))]
 fn read_bytes(
     py: Python<'_>,
     data: &[u8],
     categories: Option<Vec<String>>,
     max_rows: Option<u32>,
+    max_bytes: Option<u64>,
 ) -> PyResult<RawFile> {
-    let options = options(categories, max_rows);
+    let options = options(categories, max_rows, max_bytes);
     let inner = py
         .detach(|| document::read_bytes(data, &options))
         .map_err(value_error)?;
@@ -526,31 +535,34 @@ fn read_bytes(
 
 /// Read a text mmCIF file (plain or gzip-compressed) from disk, encoded as BinaryCIF.
 #[pyfunction]
-#[pyo3(signature = (path, categories=None, max_rows=None))]
+#[pyo3(signature = (path, categories=None, max_rows=None, max_bytes=None))]
 fn read_cif_path(
     py: Python<'_>,
     path: PathBuf,
     categories: Option<Vec<String>>,
     max_rows: Option<u32>,
+    max_bytes: Option<u64>,
 ) -> PyResult<RawFile> {
-    let data = std::fs::read(&path)?;
-    let options = options(categories, max_rows);
+    // Open first so a missing or unreadable file raises the matching OSError subclass.
+    let file = std::fs::File::open(&path)?;
+    let options = options(categories, max_rows, max_bytes);
     let inner = py
-        .detach(|| open_bcif::cif::read_bytes(&data, &options))
+        .detach(|| open_bcif::cif::read_from(file, &options))
         .map_err(|e| value_error(e.context(format!("Failed to read {}", path.display()))))?;
     Ok(RawFile { inner })
 }
 
 /// Read text mmCIF (plain or gzip-compressed) from bytes, encoded as BinaryCIF.
 #[pyfunction]
-#[pyo3(signature = (data, categories=None, max_rows=None))]
+#[pyo3(signature = (data, categories=None, max_rows=None, max_bytes=None))]
 fn read_cif_bytes(
     py: Python<'_>,
     data: &[u8],
     categories: Option<Vec<String>>,
     max_rows: Option<u32>,
+    max_bytes: Option<u64>,
 ) -> PyResult<RawFile> {
-    let options = options(categories, max_rows);
+    let options = options(categories, max_rows, max_bytes);
     let inner = py
         .detach(|| open_bcif::cif::read_bytes(data, &options))
         .map_err(value_error)?;

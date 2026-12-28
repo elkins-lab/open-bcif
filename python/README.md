@@ -36,15 +36,18 @@ data = urllib.request.urlopen("https://models.rcsb.org/1crn.bcif").read()
 f = open_bcif.read(data)
 ```
 
-When reading files you didn't make, such as uploads, set a row limit. Run-length
-encoding can describe billions of rows in a few bytes, so a small file can decode
-to far more memory than it occupies; with `max_rows`, such a file raises
-`ValueError` before anything is decoded. It doesn't limit how far gzip-compressed
-input expands, so also check the decompressed size of untrusted `.gz` files:
+When reading files you didn't make, such as uploads, set both limits. A small file
+can take far more memory than its size suggests, because gzip can expand a
+thousandfold and run-length encoding can describe billions of rows in a few bytes.
+A file over either limit raises `ValueError`:
 
 ```python
-f = open_bcif.read(upload, max_rows=10_000_000)
+f = open_bcif.read(upload, max_bytes=500_000_000, max_rows=10_000_000)
 ```
+
+`max_bytes` limits the size of the file, before and after decompression, and stops
+reading as soon as it is passed. `max_rows` limits the rows of each category you
+read, and is checked before anything is decoded.
 
 ## Reading text mmCIF
 
@@ -108,8 +111,8 @@ numpy float array is a value, not a missing one.
 
 | Object | What it gives you |
 |---|---|
-| `open_bcif.read(source, categories=None, *, max_rows=None)` | A `File`. Raises `OSError` if the file can't be opened, `ValueError` if it isn't valid BinaryCIF or has a category of more than `max_rows` rows. |
-| `open_bcif.read_cif(source, categories=None, *, max_rows=None)` | A `File` from text mmCIF (`.cif` or `.cif.gz`), typed by the PDBx/mmCIF dictionary. Raises `OSError` or `ValueError` like `read()`. |
+| `open_bcif.read(source, categories=None, *, max_rows=None, max_bytes=None)` | A `File`. Raises `OSError` if the file can't be opened, `ValueError` if it isn't valid BinaryCIF or is over `max_rows` or `max_bytes`. |
+| `open_bcif.read_cif(source, categories=None, *, max_rows=None, max_bytes=None)` | A `File` from text mmCIF (`.cif` or `.cif.gz`), typed by the PDBx/mmCIF dictionary. Raises `OSError` or `ValueError` like `read()`. |
 | `open_bcif.write(target, data, header=None)` | Writes to a path (gzip if it ends in `.gz`) or binary file object. Raises `TypeError` for unsupported data, `ValueError` for data BinaryCIF can't store. |
 | `open_bcif.encode(data, header=None)` | The same, as `bytes`. |
 | `File` | `.version`, `.encoder`, `.blocks`, `.block` (the first block), `file["HEADER"]` or `file[0]` |

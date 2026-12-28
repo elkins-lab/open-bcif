@@ -23,7 +23,7 @@ pub fn convert(input_path: &str, output_path: &str, format: &str) -> anyhow::Res
     }
 
     let file = File::open(input_path).context("Failed to open input file")?;
-    let mut parser = StreamingParser::new(Input::new(file)?);
+    let mut parser = StreamingParser::new(Input::new(file, None)?);
 
     let (_, _, block_count) = parser.parse_file_metadata()?;
 

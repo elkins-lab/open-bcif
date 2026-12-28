@@ -5,7 +5,7 @@ use std::fs::File;
 
 pub fn validate(input_path: &str) -> anyhow::Result<()> {
     let file = File::open(input_path)?;
-    let mut parser = StreamingParser::new(Input::new(file)?);
+    let mut parser = StreamingParser::new(Input::new(file, None)?);
 
     println!("Parsing BinaryCIF file: {}", input_path);
     let (version, encoder, block_count) = parser.parse_file_metadata()?;
