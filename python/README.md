@@ -7,6 +7,7 @@ library. Columns decode straight to numpy arrays.
 ```bash
 pip install open-bcif            # numpy only
 pip install "open-bcif[pandas]"  # adds Category.to_pandas()
+pip install "open-bcif[biotite]" # adds Block.to_biotite()
 ```
 
 ## Quick start
@@ -66,6 +67,23 @@ items become `int64` and `float64` arrays, and everything else is text. A numeri
 column holding a value that isn't a number is kept as text, so nothing is lost.
 An unquoted `.` or `?` is a missing value; a quoted `'.'` is the string `"."`.
 
+## Structures in biotite
+
+`Block.to_biotite()` returns the atoms as a [biotite](https://www.biotite-python.org/)
+`AtomArray`, ready for its analysis functions:
+
+```python
+import biotite.structure as struc
+
+atoms = open_bcif.fetch("4hhb").block.to_biotite()
+backbone = atoms[struc.filter_peptide_backbone(atoms)]
+models = open_bcif.fetch("1l2y").block.to_biotite(model=None)  # every model, as a stack
+```
+
+Options choose the model, alternate locations, author or label numbering, extra
+annotations such as `b_factor`, and bonds. The columns go through biotite's own
+`get_structure()`, so the result is what biotite reads from the same file.
+
 ## Writing
 
 `open_bcif.write()` saves BinaryCIF. Each column gets a compact encoding chosen
@@ -116,7 +134,7 @@ numpy float array is a value, not a missing one.
 | `open_bcif.write(target, data, header=None)` | Writes to a path (gzip if it ends in `.gz`) or binary file object. Raises `TypeError` for unsupported data, `ValueError` for data BinaryCIF can't store. |
 | `open_bcif.encode(data, header=None)` | The same, as `bytes`. |
 | `File` | `.version`, `.encoder`, `.blocks`, `.block` (the first block), `file["HEADER"]` or `file[0]` |
-| `Block` | `.header`, `.categories` (names), `block["atom_site"]`, `"atom_site" in block` |
+| `Block` | `.header`, `.categories` (names), `block["atom_site"]`, `"atom_site" in block`, `.to_biotite(model=1, *, altloc="first", extra_fields=None, use_author_fields=False, include_bonds=False)` |
 | `Category` | `.name`, `.row_count`, `.columns`, `cat["col"]` (numpy array), `cat.column("col")`, `cat.decode_columns()` (several columns at once, in parallel), `.to_dict()`, `.to_pandas()` |
 | `Column` | `.values`, `.mask` (`uint8` per row or `None`), `.present` (bool array), `.to_list()` (`None` for missing) |
 

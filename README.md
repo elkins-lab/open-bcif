@@ -16,6 +16,7 @@
 ```bash
 pip install open-bcif            # numpy only
 pip install "open-bcif[pandas]"  # adds Category.to_pandas()
+pip install "open-bcif[biotite]" # adds Block.to_biotite()
 ```
 
 Fetch any PDB entry by its ID and read its atoms:
@@ -27,6 +28,7 @@ atoms = open_bcif.fetch("4hhb").block["atom_site"]
 print(len(atoms))                                           # 4779
 xyz = atoms["Cartn_x"], atoms["Cartn_y"], atoms["Cartn_z"]  # float64 numpy arrays
 df = atoms.to_pandas()                                      # one row per atom
+structure = open_bcif.fetch("4hhb").block.to_biotite()       # biotite AtomArray
 ```
 
 Local files work the same way. Pass `categories` to skip everything else while reading:

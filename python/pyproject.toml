@@ -30,7 +30,8 @@ dynamic = ["version"]
 
 [project.optional-dependencies]
 pandas = ["pandas>=1.5"]
-test = ["pytest>=7", "pandas>=1.5"]
+biotite = ["biotite>=1.0"]
+test = ["pytest>=7", "pandas>=1.5", "biotite>=1.0; python_version >= '3.12'"]
 
 [project.urls]
 Homepage = "https://elkins-lab.github.io/open-bcif/"

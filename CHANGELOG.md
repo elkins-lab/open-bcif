@@ -6,6 +6,7 @@
 
 - `max_bytes=` on `open_bcif.read()` and `open_bcif.read_cif()` in Python and `ReadOptions::max_bytes(n)` in Rust: refuse input of more than `n` bytes, before or after decompression. A gzip file can expand a thousandfold, which `max_rows` doesn't catch; reading stops as soon as the limit is passed. Use both limits for files you did not make.
 - `open_bcif.fetch("4hhb")` in Python: download a PDB entry from RCSB PDB by its ID and read it. Takes the same options as `read()`, and `cache_dir=` keeps downloaded files. It uses only the standard library.
+- `Block.to_biotite()` in Python: the atoms as a biotite `AtomArray`, or an `AtomArrayStack` of all models, with options for alternate locations, author numbering, extra annotations, and bonds. Needs biotite 1.0 or later (`pip install "open-bcif[biotite]"`).
 - `cif::read_from` in Rust: read text mmCIF from any reader, like `document::read_from`.
 
 ## [0.5.2] - 2026-12-28
