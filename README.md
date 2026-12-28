@@ -21,12 +21,9 @@ pip install "open-bcif[pandas]"  # adds Category.to_pandas()
 Fetch any PDB entry by its ID and read its atoms:
 
 ```python
-import urllib.request
 import open_bcif
 
-pdb_id = "4hhb"
-f = open_bcif.read(urllib.request.urlopen(f"https://models.rcsb.org/{pdb_id}.bcif"))
-atoms = f.block["atom_site"]
+atoms = open_bcif.fetch("4hhb").block["atom_site"]
 print(len(atoms))                                           # 4779
 xyz = atoms["Cartn_x"], atoms["Cartn_y"], atoms["Cartn_z"]  # float64 numpy arrays
 df = atoms.to_pandas()                                      # one row per atom
