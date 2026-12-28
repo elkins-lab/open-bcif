@@ -10,7 +10,7 @@ use std::path::Path;
 
 pub fn split(input_path: &str, output_dir: &str) -> anyhow::Result<()> {
     let file = File::open(input_path).context("Failed to open input file")?;
-    let mut parser = StreamingParser::new(Input::new(file)?);
+    let mut parser = StreamingParser::new(Input::new(file, None)?);
 
     println!("Splitting BinaryCIF file: {}", input_path);
     let (version, encoder, block_count) = parser.parse_file_metadata()?;

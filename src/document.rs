@@ -145,6 +145,7 @@ impl DecodedColumn {
 pub struct ReadOptions {
     categories: Option<Vec<String>>,
     max_rows: Option<u32>,
+    max_bytes: Option<u64>,
 }
 
 impl ReadOptions {
@@ -172,11 +173,26 @@ impl ReadOptions {
     /// over-limit file fails while reading, before anything is decoded. Only the
     /// categories kept by [`ReadOptions::categories`] are checked.
     ///
-    /// This does not limit how far gzip-compressed input expands. For untrusted
-    /// `.gz` input, also limit the decompressed size yourself.
+    /// This does not limit how far gzip-compressed input expands: use
+    /// [`ReadOptions::max_bytes`] for that, and both for untrusted files.
     pub fn max_rows(mut self, limit: u32) -> Self {
         self.max_rows = Some(limit);
         self
+    }
+
+    /// Refuse input of more than `max_bytes` bytes, before or after decompression.
+    ///
+    /// A small gzip file can expand a thousandfold. Reading stops as soon as the limit
+    /// is passed, so such a file is never expanded in full. The whole file counts,
+    /// including categories that [`ReadOptions::categories`] skips. Decoding columns
+    /// can take more memory than this: limit that with [`ReadOptions::max_rows`].
+    pub fn max_bytes(mut self, limit: u64) -> Self {
+        self.max_bytes = Some(limit);
+        self
+    }
+
+    pub(crate) fn byte_limit(&self) -> Option<u64> {
+        self.max_bytes
     }
 
     /// Fail if `rows` is over the [`ReadOptions::max_rows`] limit.
@@ -257,29 +273,44 @@ pub fn read_bytes(data: &[u8], options: &ReadOptions) -> anyhow::Result<File> {
 /// Read a BinaryCIF file (plain or gzip-compressed) from any reader.
 pub fn read_from<R: Read>(reader: R, options: &ReadOptions) -> anyhow::Result<File> {
     // Match once here rather than on each of the parser's many small reads.
-    match Input::new(reader)? {
+    let file = Input::new(reader, options.max_bytes).and_then(|input| match input {
         Input::Plain(reader) => read_uncompressed(reader, options),
         Input::Gzip(reader) => read_uncompressed(reader, options),
-    }
+    });
+    file.map_err(|err| match options.max_bytes.map(over_byte_limit) {
+        // Drop the MessagePack errors that wrap it, which repeat the message.
+        Some(limit) if err.root_cause().to_string() == limit.to_string() => limit.into(),
+        _ => err,
+    })
 }
+
+/// Boxed because the decoder's state is large.
+type GzipDecoder<R> = Box<MultiGzDecoder<BufReader<Limited<R>>>>;
 
 /// Buffered BinaryCIF input that is decompressed if it is gzip.
 pub(crate) enum Input<R: Read> {
-    Plain(BufReader<R>),
-    Gzip(BufReader<MultiGzDecoder<BufReader<R>>>),
+    Plain(BufReader<Limited<R>>),
+    Gzip(BufReader<Limited<GzipDecoder<R>>>),
 }
 
 impl<R: Read> Input<R> {
-    /// Detects gzip from the first bytes. Fails if the content is text CIF, which
-    /// would otherwise give an obscure MessagePack error.
-    pub(crate) fn new(reader: R) -> anyhow::Result<Self> {
-        let mut reader = BufReader::new(reader);
+    /// Detects gzip from the first bytes. Reading fails past `max_bytes`, which
+    /// applies to the input both as given and after decompression.
+    pub(crate) fn decompress(reader: R, max_bytes: Option<u64>) -> std::io::Result<Self> {
+        let mut reader = BufReader::new(Limited::new(reader, max_bytes));
         let is_gzip = reader.fill_buf()?.starts_with(&[0x1f, 0x8b]);
-        let mut input = if is_gzip {
-            Input::Gzip(BufReader::new(MultiGzDecoder::new(reader)))
+        Ok(if is_gzip {
+            let decoder = Box::new(MultiGzDecoder::new(reader));
+            Input::Gzip(BufReader::new(Limited::new(decoder, max_bytes)))
         } else {
             Input::Plain(reader)
-        };
+        })
+    }
+
+    /// Like [`Input::decompress`], but fails if the content is text CIF, which would
+    /// otherwise give an obscure MessagePack error.
+    pub(crate) fn new(reader: R, max_bytes: Option<u64>) -> anyhow::Result<Self> {
+        let mut input = Self::decompress(reader, max_bytes)?;
         let start = match &mut input {
             Input::Plain(r) => r.fill_buf()?,
             Input::Gzip(r) => r.fill_buf()?,
@@ -309,6 +340,45 @@ impl<R: Read> Read for Input<R> {
             Input::Gzip(r) => r.read_exact(buf),
         }
     }
+}
+
+/// Fails when more than `limit` bytes are read, instead of ending early as
+/// [`Read::take`] does, which would look like a truncated file.
+pub(crate) struct Limited<R> {
+    inner: R,
+    limit: Option<u64>,
+    read: u64,
+}
+
+impl<R: Read> Limited<R> {
+    fn new(inner: R, limit: Option<u64>) -> Self {
+        Limited {
+            inner,
+            limit,
+            read: 0,
+        }
+    }
+}
+
+impl<R: Read> Read for Limited<R> {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        // `read` stays over the limit once passed, so every later read fails too.
+        if self.limit.is_none_or(|limit| self.read <= limit) {
+            let n = self.inner.read(buf)?;
+            self.read += n as u64;
+            if self.limit.is_none_or(|limit| self.read <= limit) {
+                return Ok(n);
+            }
+        }
+        Err(over_byte_limit(self.limit.unwrap_or_default()))
+    }
+}
+
+/// The error for input over the [`ReadOptions::max_bytes`] limit.
+pub(crate) fn over_byte_limit(limit: u64) -> std::io::Error {
+    std::io::Error::other(format!(
+        "Input is larger than the limit of {limit} bytes (max_bytes)"
+    ))
 }
 
 /// True if data starts, after whitespace, with a comment or `data_`. BinaryCIF starts
@@ -772,6 +842,45 @@ mod tests {
         );
         // Categories that are skipped are not checked.
         assert!(read_bytes(&data, &limit(1).categories(["entry"])).is_ok());
+    }
+
+    #[test]
+    fn max_bytes_limits_plain_and_gzip_input() {
+        use flate2::{write::GzEncoder, Compression};
+        let plain = std::fs::read("tests/data/1crn.bcif").unwrap();
+        let mut encoder = GzEncoder::new(Vec::new(), Compression::default());
+        encoder.write_all(&plain).unwrap();
+        let gz = encoder.finish().unwrap();
+        assert!(gz.len() < plain.len());
+        let limit = |n: usize| ReadOptions::default().max_bytes(n as u64);
+        for data in [&plain, &gz] {
+            // The limit is on the decompressed size, and a file of exactly that is fine.
+            assert!(read_bytes(data, &limit(plain.len())).is_ok());
+            for n in [plain.len() - 1, plain.len() / 2, 10, 0] {
+                // Skipped categories count too.
+                let options = limit(n).categories(["entry"]);
+                let err = read_bytes(data, &options).unwrap_err();
+                assert!(format!("{err:#}").contains("(max_bytes)"), "{n}: {err:#}");
+            }
+        }
+    }
+
+    #[test]
+    fn max_bytes_stops_decompressing_at_the_limit() {
+        struct Endless(u64);
+        impl Read for Endless {
+            fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+                buf.fill(0);
+                self.0 += buf.len() as u64;
+                Ok(buf.len())
+            }
+        }
+        let mut limited = Limited::new(Endless(0), Some(1000));
+        let mut out = Vec::new();
+        assert!(limited.read_to_end(&mut out).is_err());
+        assert!(limited.inner.0 < 100_000, "read {} bytes", limited.inner.0);
+        // It keeps failing, rather than looking like the end of the file.
+        assert!(limited.read(&mut [0; 8]).is_err());
     }
 
     #[test]

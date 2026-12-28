@@ -27,14 +27,26 @@ class Writer:
 
 def is_text(items: list[object]) -> bool: ...
 def read_path(
-    path: str | PathLike[str], categories: list[str] | None = None, max_rows: int | None = None
+    path: str | PathLike[str],
+    categories: list[str] | None = None,
+    max_rows: int | None = None,
+    max_bytes: int | None = None,
 ) -> RawFile: ...
 def read_bytes(
-    data: bytes, categories: list[str] | None = None, max_rows: int | None = None
+    data: bytes,
+    categories: list[str] | None = None,
+    max_rows: int | None = None,
+    max_bytes: int | None = None,
 ) -> RawFile: ...
 def read_cif_path(
-    path: str | PathLike[str], categories: list[str] | None = None, max_rows: int | None = None
+    path: str | PathLike[str],
+    categories: list[str] | None = None,
+    max_rows: int | None = None,
+    max_bytes: int | None = None,
 ) -> RawFile: ...
 def read_cif_bytes(
-    data: bytes, categories: list[str] | None = None, max_rows: int | None = None
+    data: bytes,
+    categories: list[str] | None = None,
+    max_rows: int | None = None,
+    max_bytes: int | None = None,
 ) -> RawFile: ...

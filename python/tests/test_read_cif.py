@@ -103,3 +103,15 @@ def test_read_points_to_read_cif_for_text(tmp_path):
     for source in (text, b"\n  data_X\n_a.b 1\n", path):
         with pytest.raises(ValueError, match="read_cif"):
             open_bcif.read(source)
+
+
+def test_max_bytes(tmp_path):
+    text = TEXT.read_bytes()
+    path = tmp_path / "1crn.cif.gz"
+    path.write_bytes(gzip.compress(text))
+    for source in (TEXT, text, path, path.read_bytes(), io.BytesIO(text)):
+        assert open_bcif.read_cif(source, max_bytes=len(text)).block.header == "1CRN"
+        if hasattr(source, "seek"):
+            source.seek(0)
+        with pytest.raises(ValueError, match="max_bytes"):
+            open_bcif.read_cif(source, max_bytes=len(text) - 1)
