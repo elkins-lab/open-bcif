@@ -10,6 +10,7 @@
 ### Changed
 
 - Reading a text CIF file as BinaryCIF now fails with an error that says so and points to `read_cif()`, instead of a MessagePack error.
+- `open_bcif.write()` and `encode()` raise `ValueError` if a mapping names the same category twice, with and without the leading underscore.
 
 ### Fixed
 

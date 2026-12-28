@@ -226,8 +226,13 @@ def _add_block(writer: Any, header: str, categories: Block | Mapping[str, Any]) 
         items: Iterable[tuple[str, Any]] = ((c.name, c) for c in categories)
     else:
         items = categories.items()
+    seen = set()
     for name, table in items:
-        _add_category(writer, str(name), table)
+        name = _strip(str(name))
+        if name in seen:
+            raise ValueError(f"category {name!r} is given twice (the leading underscore is optional)")
+        seen.add(name)
+        _add_category(writer, name, table)
 
 
 def _add_category(writer: Any, name: str, table: Any) -> None:

@@ -210,3 +210,8 @@ def test_masked_arrays_keep_their_mask():
         MASK_UNKNOWN,
     ]
     assert objects.data.tolist() == ["x", "y", "z"]  # the caller's array is untouched
+
+
+def test_duplicate_category_names_are_rejected():
+    with pytest.raises(ValueError, match="twice"):
+        open_bcif.encode({"a": {"x": [1]}, "_a": {"x": [2]}}, header="X")
