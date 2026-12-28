@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- `open-bcif merge`, `split`, and `convert -f cif` could report success when the end of the output could not be written, for example on a full disk, leaving a truncated or empty file. They now fail with the error.
+
 ## [0.5.1] - 2026-12-20
 
 ### Added

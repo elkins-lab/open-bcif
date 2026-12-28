@@ -239,3 +239,44 @@ fn test_convert_cif_to_bcif() {
         );
     fs::remove_file(out).unwrap();
 }
+
+/// Commands must fail when their output can't be written, even if it is small enough
+/// to sit in the write buffer until the end. A file size limit of 0 makes every write
+/// to a file fail, as a full disk would.
+#[cfg(unix)]
+#[test]
+fn write_failures_are_reported() {
+    let dir = std::env::temp_dir().join(format!("open-bcif-full-{}", std::process::id()));
+    fs::create_dir_all(&dir).unwrap();
+    let input = dir.join("in.bcif");
+    open_bcif::test_utils::create_sample_bcif(input.to_str().unwrap()).unwrap();
+    assert!(
+        fs::metadata(&input).unwrap().len() < 4096,
+        "the input must fit in the write buffer"
+    );
+
+    for args in [
+        &["merge", "in.bcif", "-o", "merged.bcif"][..],
+        &["split", "in.bcif", "-o", "blocks"],
+        &["convert", "in.bcif", "-f", "cif", "-o", "out.cif"],
+        &["convert", "in.cif", "-f", "bcif", "-o", "out.bcif"],
+    ] {
+        fs::write(dir.join("in.cif"), "data_A\n_a.b 1\n").unwrap();
+        let run = |setup: &str| {
+            let mut cmd = Command::new("sh");
+            cmd.current_dir(&dir)
+                .arg("-c")
+                .arg(format!("{setup} exec \"$0\" \"$@\""))
+                .arg(assert_cmd::cargo::cargo_bin("open-bcif"))
+                .args(args);
+            cmd.assert()
+        };
+        // The same command works without the limit, so only the limit makes it fail.
+        run("").success();
+        // Ignoring SIGXFSZ turns the limit into a write error instead of a signal.
+        run("trap '' XFSZ; ulimit -f 0;")
+            .failure()
+            .stderr(predicate::str::contains("os error"));
+    }
+    fs::remove_dir_all(dir).unwrap();
+}

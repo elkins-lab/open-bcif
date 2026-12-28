@@ -80,6 +80,8 @@ pub fn convert(input_path: &str, output_path: &str, format: &str) -> anyhow::Res
     }
 
     parser.ensure_eof()?;
+    // Dropping a BufWriter ignores write errors, so flush it explicitly.
+    writer.flush().context("Failed to write output file")?;
 
     println!("Conversion to {} complete: {}", format, output_path);
     Ok(())

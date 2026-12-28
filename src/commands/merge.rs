@@ -4,7 +4,7 @@ use crate::streaming::writer::{
 };
 use anyhow::Context;
 use std::fs::File;
-use std::io::{BufReader, BufWriter};
+use std::io::{BufReader, BufWriter, Write};
 use std::path::Path;
 
 pub fn merge(inputs: &[String], output_path: &str) -> anyhow::Result<()> {
@@ -105,6 +105,8 @@ pub fn merge(inputs: &[String], output_path: &str) -> anyhow::Result<()> {
         }
         parser.ensure_eof()?;
     }
+    // Dropping a BufWriter ignores write errors, so flush it explicitly.
+    writer.flush().context("Failed to write output file")?;
     println!("Merge successful.");
     Ok(())
 }

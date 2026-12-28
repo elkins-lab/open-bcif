@@ -4,7 +4,7 @@ use crate::streaming::writer::{
 };
 use anyhow::Context;
 use std::fs::File;
-use std::io::{BufReader, BufWriter};
+use std::io::{BufReader, BufWriter, Write};
 use std::path::Path;
 
 pub fn split(input_path: &str, output_dir: &str) -> anyhow::Result<()> {
@@ -40,6 +40,10 @@ pub fn split(input_path: &str, output_dir: &str) -> anyhow::Result<()> {
                 write_column(&mut writer, &parser.next_column()?)?;
             }
         }
+        // Dropping a BufWriter ignores write errors, so flush it explicitly.
+        writer
+            .flush()
+            .with_context(|| format!("Failed to write {}", output_path.display()))?;
     }
 
     println!(
