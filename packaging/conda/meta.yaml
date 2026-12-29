@@ -1,5 +1,5 @@
 {% set name = "open-bcif" %}
-{% set version = "0.6.0" %}
+{% set version = "0.6.1" %}
 
 package:
   name: {{ name }}
@@ -7,7 +7,7 @@ package:
 
 source:
   url: https://pypi.org/packages/source/o/open-bcif/open_bcif-{{ version }}.tar.gz
-  sha256: 05a2d9f0db1955ab1b138893dcb59c5aedbbb5ea32972a4025ebe011656ecfdc
+  sha256: 2a658e48b57e22ad6efd6fc6907009110275a622a93a001233f30d3dc99743de
 
 build:
   number: 0
