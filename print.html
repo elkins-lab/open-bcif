@@ -89,7 +89,7 @@
 
         <nav id="sidebar" class="sidebar" aria-label="Table of contents">
             <div class="sidebar-scrollbox">
-                <ol class="chapter"><li class="chapter-item expanded "><a href="introduction.html"><strong aria-hidden="true">1.</strong> Introduction</a></li><li class="chapter-item expanded "><a href="quickstart.html"><strong aria-hidden="true">2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="python.html"><strong aria-hidden="true">3.</strong> Python</a></li><li class="chapter-item expanded "><a href="benchmarks.html"><strong aria-hidden="true">4.</strong> Benchmarks</a></li><li class="chapter-item expanded "><a href="architecture.html"><strong aria-hidden="true">5.</strong> Architecture</a></li><li class="chapter-item expanded "><a href="specification.html"><strong aria-hidden="true">6.</strong> BinaryCIF Specification</a></li><li class="chapter-item expanded "><a href="cli.html"><strong aria-hidden="true">7.</strong> CLI Reference</a></li></ol>
+                <ol class="chapter"><li class="chapter-item expanded "><a href="introduction.html"><strong aria-hidden="true">1.</strong> Introduction</a></li><li class="chapter-item expanded "><a href="quickstart.html"><strong aria-hidden="true">2.</strong> Quick Start</a></li><li class="chapter-item expanded "><a href="python.html"><strong aria-hidden="true">3.</strong> Python</a></li><li class="chapter-item expanded "><a href="from-pdb.html"><strong aria-hidden="true">4.</strong> Moving from PDB Files</a></li><li class="chapter-item expanded "><a href="benchmarks.html"><strong aria-hidden="true">5.</strong> Benchmarks</a></li><li class="chapter-item expanded "><a href="architecture.html"><strong aria-hidden="true">6.</strong> Architecture</a></li><li class="chapter-item expanded "><a href="specification.html"><strong aria-hidden="true">7.</strong> BinaryCIF Specification</a></li><li class="chapter-item expanded "><a href="cli.html"><strong aria-hidden="true">8.</strong> CLI Reference</a></li></ol>
             </div>
             <div id="sidebar-resize-handle" class="sidebar-resize-handle"></div>
         </nav>
@@ -146,7 +146,7 @@
                         <a href="print.html" title="Print this book" aria-label="Print this book">
                             <i id="print-button" class="fa fa-print"></i>
                         </a>
-                        <a href="https://github.com/your-repo/open-bcif" title="Git repository" aria-label="Git repository">
+                        <a href="https://github.com/elkins-lab/open-bcif" title="Git repository" aria-label="Git repository">
                             <i id="git-repository-button" class="fa fa-github"></i>
                         </a>
 
@@ -208,6 +208,7 @@ pip install &quot;open-bcif[pandas]&quot;  # adds Category.to_pandas()
 pip install &quot;open-bcif[biotite]&quot; # adds Block.to_biotite()
 </code></pre>
 <p>Try it in your browser: <a href="https://colab.research.google.com/github/elkins-lab/open-bcif/blob/main/notebooks/quickstart.ipynb"><img src="https://colab.research.google.com/assets/colab-badge.svg" alt="Open In Colab" /></a></p>
+<p>Used to parsing <code>.pdb</code> files? See <a href="./from-pdb.html">Moving from PDB Files to BinaryCIF</a>.</p>
 <h2 id="quick-start-1"><a class="header" href="#quick-start-1">Quick start</a></h2>
 <pre><code class="language-python">import open_bcif
 
@@ -309,6 +310,168 @@ for the mask: <code>MASK_PRESENT</code> (0), <code>MASK_NOT_APPLICABLE</code> (1
 <code>MASK_UNKNOWN</code> (2, <code>?</code> in CIF).</p>
 <h2 id="license"><a class="header" href="#license">License</a></h2>
 <p>MIT</p>
+<div style="break-before: page; page-break-before: always;"></div><h1 id="moving-from-pdb-files-to-binarycif"><a class="header" href="#moving-from-pdb-files-to-binarycif">Moving from PDB Files to BinaryCIF</a></h1>
+<p>The PDB is retiring the legacy PDB file format. According to
+<a href="https://www.rcsb.org/docs/general-help/structures-without-legacy-pdb-format-files">RCSB PDB</a>,
+entries deposited after July 21, 2027 won't have a <code>.pdb</code> file. Some entries already
+don't, including those with more than 62 chains or more than 99,999 atoms.</p>
+<p>If your Python code reads <code>ATOM</code> lines, this guide shows how to get the same data from
+BinaryCIF, the compact binary form of the PDB's main format, PDBx/mmCIF. The numbers
+are the same. What changes is how you ask for them, plus a few traps described below.</p>
+<pre><code class="language-bash">pip install &quot;open-bcif[pandas,biotite]&quot;
+</code></pre>
+<h2 id="the-short-version"><a class="header" href="#the-short-version">The short version</a></h2>
+<p>Code that slices columns out of a PDB file:</p>
+<pre><code class="language-python">coords = []
+with open(&quot;4hhb.pdb&quot;) as f:
+    for line in f:
+        if line.startswith(&quot;ATOM&quot;) and line[12:16].strip() == &quot;CA&quot; and line[21] == &quot;A&quot;:
+            coords.append([float(line[30:38]), float(line[38:46]), float(line[46:54])])
+</code></pre>
+<p>becomes a selection on named columns:</p>
+<pre><code class="language-python">import open_bcif
+
+atoms = open_bcif.fetch(&quot;4hhb&quot;).block[&quot;atom_site&quot;].to_pandas()
+ca = atoms[(atoms[&quot;group_PDB&quot;] == &quot;ATOM&quot;)
+           &amp; (atoms[&quot;auth_atom_id&quot;] == &quot;CA&quot;)
+           &amp; (atoms[&quot;auth_asym_id&quot;] == &quot;A&quot;)]
+coords = ca[[&quot;Cartn_x&quot;, &quot;Cartn_y&quot;, &quot;Cartn_z&quot;]].to_numpy()
+</code></pre>
+<p><code>fetch()</code> downloads the entry from RCSB PDB. For a file you already have, use
+<code>open_bcif.read(&quot;4hhb.bcif.gz&quot;)</code>, or <code>open_bcif.read_cif(&quot;4hhb.cif.gz&quot;)</code> for text mmCIF.</p>
+<p>If you would rather work with a structure object than a table, get a
+<a href="https://www.biotite-python.org/">biotite</a> <code>AtomArray</code>:</p>
+<pre><code class="language-python">structure = open_bcif.fetch(&quot;4hhb&quot;).block.to_biotite(use_author_fields=True)
+ca = structure[(structure.atom_name == &quot;CA&quot;) &amp; (structure.chain_id == &quot;A&quot;) &amp; ~structure.hetero]
+</code></pre>
+<p><code>use_author_fields=True</code> keeps the chain names and residue numbers you know from PDB files.</p>
+<h2 id="where-each-atom-field-went"><a class="header" href="#where-each-atom-field-went">Where each ATOM field went</a></h2>
+<p>All of these are columns of the <code>atom_site</code> category, with one row per atom.</p>
+<div class="table-wrapper"><table><thead><tr><th>PDB columns</th><th>Field</th><th><code>atom_site</code> column</th></tr></thead><tbody>
+<tr><td>1–6</td><td><code>ATOM</code> or <code>HETATM</code></td><td><code>group_PDB</code></td></tr>
+<tr><td>7–11</td><td>Serial number</td><td><code>id</code> (<a href="from-pdb.html#serial-numbers-are-different">numbered differently</a>)</td></tr>
+<tr><td>13–16</td><td>Atom name</td><td><code>auth_atom_id</code></td></tr>
+<tr><td>17</td><td>Alternate location</td><td><code>label_alt_id</code></td></tr>
+<tr><td>18–20</td><td>Residue name</td><td><code>auth_comp_id</code></td></tr>
+<tr><td>22</td><td>Chain</td><td><code>auth_asym_id</code></td></tr>
+<tr><td>23–26</td><td>Residue number</td><td><code>auth_seq_id</code></td></tr>
+<tr><td>27</td><td>Insertion code</td><td><code>pdbx_PDB_ins_code</code></td></tr>
+<tr><td>31–54</td><td>x, y, z</td><td><code>Cartn_x</code>, <code>Cartn_y</code>, <code>Cartn_z</code></td></tr>
+<tr><td>55–60</td><td>Occupancy</td><td><code>occupancy</code></td></tr>
+<tr><td>61–66</td><td>B-factor</td><td><code>B_iso_or_equiv</code></td></tr>
+<tr><td>77–78</td><td>Element</td><td><code>type_symbol</code></td></tr>
+<tr><td>79–80</td><td>Charge</td><td><code>pdbx_formal_charge</code></td></tr>
+<tr><td><code>MODEL</code> record</td><td>Model number</td><td><code>pdbx_PDB_model_num</code></td></tr>
+</tbody></table>
+</div>
+<p>Names have no padding, so compare with <code>&quot;CA&quot;</code>, not <code>&quot; CA &quot;</code>.</p>
+<h2 id="things-that-can-catch-you-out"><a class="header" href="#things-that-can-catch-you-out">Things that can catch you out</a></h2>
+<h3 id="there-are-two-sets-of-chain-names-and-residue-numbers"><a class="header" href="#there-are-two-sets-of-chain-names-and-residue-numbers">There are two sets of chain names and residue numbers</a></h3>
+<p>Columns starting with <code>auth_</code> hold the values chosen by the authors, which are the ones
+in PDB files and usually in papers. Columns starting with <code>label_</code> are assigned by the PDB:</p>
+<ul>
+<li><code>label_seq_id</code> counts from 1 along the full sequence, including residues that weren't
+observed. Ligands and water have no value.</li>
+<li><code>label_asym_id</code> gives each ligand, and each group of waters, a chain name of its own.</li>
+</ul>
+<p>In 4HHB, the heme in author chain <code>A</code> is <code>label_asym_id</code> <code>E</code>. To match a PDB file, use
+the <code>auth_</code> columns throughout. Mixing the two sets selects the wrong atoms without an error.</p>
+<h3 id="missing-numbers-read-as-0"><a class="header" href="#missing-numbers-read-as-0">Missing numbers read as 0</a></h3>
+<p>A missing value still occupies its place in a numpy array, as <code>0</code> in a number column and
+as <code>&quot;.&quot;</code> or <code>&quot;?&quot;</code> in a text column. pandas is the easy way around this, because
+<code>to_pandas()</code> turns them into proper missing values. With numpy, check <code>present</code>:</p>
+<pre><code class="language-python">block = open_bcif.fetch(&quot;4hhb&quot;).block
+seq = block[&quot;atom_site&quot;].column(&quot;label_seq_id&quot;)
+in_polymer = seq.values[seq.present]     # without the ligands and water
+</code></pre>
+<h3 id="residue-numbers-arent-always-unique"><a class="header" href="#residue-numbers-arent-always-unique">Residue numbers aren't always unique</a></h3>
+<p>As in PDB files, residues such as 52 and 52A share a number and differ only in the
+insertion code. Use both when grouping atoms by residue:</p>
+<pre><code class="language-python">df = open_bcif.fetch(&quot;1igy&quot;).block[&quot;atom_site&quot;].to_pandas()
+residue = [&quot;auth_asym_id&quot;, &quot;auth_seq_id&quot;, &quot;pdbx_PDB_ins_code&quot;]
+mean_b = df.groupby(residue, dropna=False)[&quot;B_iso_or_equiv&quot;].mean()
+</code></pre>
+<p><code>dropna=False</code> matters: most residues have no insertion code, and pandas would
+otherwise leave them out.</p>
+<h3 id="every-model-is-in-the-same-table"><a class="header" href="#every-model-is-in-the-same-table">Every model is in the same table</a></h3>
+<p>There are no <code>MODEL</code> and <code>ENDMDL</code> lines to stop at. For an NMR entry, choose a model or
+you will get all of them:</p>
+<pre><code class="language-python">df = open_bcif.fetch(&quot;1l2y&quot;).block[&quot;atom_site&quot;].to_pandas()
+first = df[df[&quot;pdbx_PDB_model_num&quot;] == 1]
+</code></pre>
+<h3 id="chain-names-can-be-longer-than-one-character"><a class="header" href="#chain-names-can-be-longer-than-one-character">Chain names can be longer than one character</a></h3>
+<p>Large entries use names such as <code>L5</code> and <code>LA</code>. Code that stores a chain as a single
+character, or splits a string like <code>&quot;AB&quot;</code> into chains A and B, needs changing.</p>
+<h3 id="serial-numbers-are-different"><a class="header" href="#serial-numbers-are-different">Serial numbers are different</a></h3>
+<p>PDB files give each <code>TER</code> line a serial number, and mmCIF has no such line, so the
+numbers drift apart after the first chain. Identify atoms by chain, residue and name
+instead.</p>
+<h2 id="where-the-other-records-went"><a class="header" href="#where-the-other-records-went">Where the other records went</a></h2>
+<div class="table-wrapper"><table><thead><tr><th>PDB record</th><th>Category</th><th>Useful columns</th></tr></thead><tbody>
+<tr><td><code>HEADER</code></td><td><code>struct_keywords</code>, <code>pdbx_database_status</code></td><td><code>pdbx_keywords</code>, <code>recvd_initial_deposition_date</code></td></tr>
+<tr><td><code>TITLE</code></td><td><code>struct</code></td><td><code>title</code></td></tr>
+<tr><td><code>EXPDTA</code></td><td><code>exptl</code></td><td><code>method</code></td></tr>
+<tr><td><code>REMARK 2</code> (resolution, X-ray)</td><td><code>refine</code></td><td><code>ls_d_res_high</code></td></tr>
+<tr><td><code>REMARK 2</code> (resolution, EM)</td><td><code>em_3d_reconstruction</code></td><td><code>resolution</code></td></tr>
+<tr><td><code>REMARK 350</code> (assemblies)</td><td><code>pdbx_struct_assembly_gen</code>, <code>pdbx_struct_oper_list</code></td><td></td></tr>
+<tr><td><code>SEQRES</code></td><td><code>entity_poly</code>, <code>entity_poly_seq</code></td><td><code>pdbx_seq_one_letter_code_can</code>, <code>pdbx_strand_id</code></td></tr>
+<tr><td><code>HELIX</code></td><td><code>struct_conf</code></td><td><code>beg_auth_seq_id</code>, <code>end_auth_seq_id</code></td></tr>
+<tr><td><code>SHEET</code></td><td><code>struct_sheet_range</code></td><td><code>beg_auth_seq_id</code>, <code>end_auth_seq_id</code></td></tr>
+<tr><td><code>SSBOND</code>, <code>LINK</code></td><td><code>struct_conn</code></td><td><code>conn_type_id</code> (<code>disulf</code>, <code>covale</code>, <code>metalc</code>)</td></tr>
+<tr><td><code>CRYST1</code></td><td><code>cell</code>, <code>symmetry</code></td><td><code>length_a</code>, <code>angle_alpha</code>, <code>space_group_name_H-M</code></td></tr>
+<tr><td><code>ANISOU</code></td><td><code>atom_site_anisotrop</code></td><td><code>U[1][1]</code>, <code>U[1][2]</code></td></tr>
+</tbody></table>
+</div>
+<p>A category is left out when it doesn't apply, so check before reading it. An NMR entry,
+for example, has no <code>refine</code>:</p>
+<pre><code class="language-python">block = open_bcif.fetch(&quot;4hhb&quot;).block
+title = block[&quot;struct&quot;][&quot;title&quot;][0]
+resolution = block[&quot;refine&quot;][&quot;ls_d_res_high&quot;][0] if &quot;refine&quot; in block else None
+for chains, sequence in zip(block[&quot;entity_poly&quot;][&quot;pdbx_strand_id&quot;],
+                            block[&quot;entity_poly&quot;][&quot;pdbx_seq_one_letter_code_can&quot;]):
+    print(chains, sequence.replace(&quot;\n&quot;, &quot;&quot;))    # long sequences contain line breaks
+</code></pre>
+<p>The wwPDB publishes the
+<a href="https://mmcif.wwpdb.org/docs/pdb_to_pdbx_correspondences.html">full list of correspondences</a>.</p>
+<h2 id="converting-pdb-files-you-already-have"><a class="header" href="#converting-pdb-files-you-already-have">Converting PDB files you already have</a></h2>
+<p>For PDB entries, download the BinaryCIF file rather than converting: it contains more
+than the PDB file does. For your own files, such as models or simulation output,
+open-bcif doesn't read the PDB format, but <a href="https://gemmi.readthedocs.io/">gemmi</a> can
+turn them into mmCIF first (<code>pip install gemmi</code>):</p>
+<pre><code class="language-python">import gemmi
+import open_bcif
+
+s = gemmi.read_structure(&quot;model.pdb&quot;)
+s.setup_entities()
+s.assign_label_seq_id()
+s.make_mmcif_document().write_file(&quot;model.cif&quot;)
+open_bcif.write(&quot;model.bcif.gz&quot;, open_bcif.read_cif(&quot;model.cif&quot;))
+</code></pre>
+<p>Files made this way have no <code>auth_atom_id</code> or <code>auth_comp_id</code> columns. Use
+<code>label_atom_id</code> and <code>label_comp_id</code>, which hold the same names. Ligands and water may
+also move next to the chain they belong to.</p>
+<h2 id="when-a-program-still-needs-a-pdb-file"><a class="header" href="#when-a-program-still-needs-a-pdb-file">When a program still needs a PDB file</a></h2>
+<p>biotite can write one from the structure:</p>
+<pre><code class="language-python">import open_bcif
+from biotite.structure.io.pdb import PDBFile
+
+atoms = open_bcif.fetch(&quot;4hhb&quot;).block.to_biotite(
+    use_author_fields=True, extra_fields=[&quot;occupancy&quot;, &quot;b_factor&quot;])
+pdb = PDBFile()
+pdb.set_structure(atoms)
+pdb.write(&quot;4hhb_from_bcif.pdb&quot;)
+</code></pre>
+<p>This writes the atoms of the first model, without the header records. It only works for
+structures that fit the format: one with longer chain names raises an error, so select
+the chains you need and rename them first.</p>
+<p>To find out whether the PDB provides a legacy file for an entry, look at
+<code>block[&quot;pdbx_database_status&quot;][&quot;pdb_format_compatible&quot;][0]</code>, which is <code>Y</code> or <code>N</code>.</p>
+<h2 id="next-steps"><a class="header" href="#next-steps">Next steps</a></h2>
+<ul>
+<li><a href="./python.html">Python guide</a>: reading, writing and the full API</li>
+<li><a href="https://colab.research.google.com/github/elkins-lab/open-bcif/blob/main/notebooks/quickstart.ipynb">Quick-start notebook</a>:
+try it in your browser</li>
+</ul>
 <div style="break-before: page; page-break-before: always;"></div><h1 id="benchmarks"><a class="header" href="#benchmarks">Benchmarks</a></h1>
 <p>How fast do Python BinaryCIF readers decode real PDB entries, and do they agree?</p>
 <p><img src="benchmark.svg" alt="Decode atom_site from 100 random PDB entries" /></p>
