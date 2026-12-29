@@ -1,6 +1,6 @@
 # Moving from PDB Files to BinaryCIF
 
-The PDB is retiring the legacy PDB file format. According to
+New PDB entries will soon stop coming with legacy PDB files. According to
 [RCSB PDB](https://www.rcsb.org/docs/general-help/structures-without-legacy-pdb-format-files),
 entries deposited after July 21, 2027 won't have a `.pdb` file. Some entries already
 don't, including those with more than 62 chains or more than 99,999 atoms.
