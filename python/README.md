@@ -1,18 +1,51 @@
 # open-bcif for Python
 
-Fast [BinaryCIF](https://github.com/molstar/BinaryCIF) reader and writer for structural
-biology, backed by the [open-bcif](https://github.com/elkins-lab/open-bcif) Rust
-library. Columns decode straight to numpy arrays.
+**Still parsing `.pdb` files? Entries deposited in the PDB after July 21, 2027 [won't have them](https://www.rcsb.org/docs/general-help/structures-without-legacy-pdb-format-files).** `open-bcif` gets you the same atoms from [BinaryCIF](https://github.com/molstar/BinaryCIF), the compact binary form of the PDB's main format (PDBx/mmCIF), as numpy arrays, pandas DataFrames or biotite structures. It's backed by the [open-bcif](https://github.com/elkins-lab/open-bcif) Rust library.
 
 ```bash
-pip install open-bcif            # numpy only
-pip install "open-bcif[pandas]"  # adds Category.to_pandas()
-pip install "open-bcif[biotite]" # adds Block.to_biotite()
+pip install "open-bcif[pandas,biotite]"   # or just open-bcif, which needs only numpy
 ```
 
-Try it in your browser: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/open-bcif/blob/main/notebooks/quickstart.ipynb)
+## Moving from PDB Files
 
-## Quick start
+**Before:** slicing columns out of a PDB file you downloaded.
+
+```python
+coords = []
+with open("4hhb.pdb") as f:
+    for line in f:
+        if line.startswith("ATOM") and line[12:16].strip() == "CA" and line[21] == "A":
+            coords.append([float(line[30:38]), float(line[38:46]), float(line[46:54])])
+```
+
+**After:** selecting named columns, straight from the PDB entry ID.
+
+```python
+import open_bcif
+
+atoms = open_bcif.fetch("4hhb").block["atom_site"].to_pandas()
+ca = atoms[(atoms["group_PDB"] == "ATOM")
+           & (atoms["auth_atom_id"] == "CA")
+           & (atoms["auth_asym_id"] == "A")]
+coords = ca[["Cartn_x", "Cartn_y", "Cartn_z"]].to_numpy()
+```
+
+Both give the same coordinates. The fields you know have new names:
+
+| PDB file | `atom_site` column |
+|---|---|
+| Atom name | `auth_atom_id` |
+| Residue name | `auth_comp_id` |
+| Chain | `auth_asym_id` |
+| Residue number | `auth_seq_id` |
+| x, y, z | `Cartn_x`, `Cartn_y`, `Cartn_z` |
+| B-factor | `B_iso_or_equiv` |
+
+Use the `auth_` columns to match PDB files. The similar `label_` columns number chains and residues differently, and mixing the two selects the wrong atoms without an error.
+
+**[Read the full migration guide](https://elkins-lab.github.io/open-bcif/from-pdb.html)** for every `ATOM` field, where records such as `SEQRES` and `HELIX` went, other traps, and what to do when a program still needs a `.pdb` file. Or [try it in Colab](https://colab.research.google.com/github/elkins-lab/open-bcif/blob/main/notebooks/quickstart.ipynb), with nothing to install.
+
+## Reading BinaryCIF
 
 ```python
 import open_bcif
@@ -60,7 +93,7 @@ read, and is checked before anything is decoded.
 f = open_bcif.read_cif("1crn.cif.gz", categories=["atom_site"])
 atoms = f.block["atom_site"]
 x = atoms["Cartn_x"]                       # float64, as in the PDB's BinaryCIF files
-open_bcif.write("1crn.bcif", f)            # convert to BinaryCIF
+open_bcif.write("1crn_atoms.bcif", f)      # save as BinaryCIF
 ```
 
 Text CIF doesn't say which values are numbers, so columns are typed by the

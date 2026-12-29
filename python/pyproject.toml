@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "open-bcif"
-description = "Fast BinaryCIF (BCIF) reader and writer for structural biology, backed by Rust"
+description = "Read PDB structures from BinaryCIF and mmCIF into numpy, pandas and biotite"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.9"
