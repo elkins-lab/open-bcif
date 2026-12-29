@@ -49,6 +49,9 @@ open_bcif.write("4hhb_backbone.bcif", {"atom_site": backbone}, header="4HHB")
 See the [Python guide](https://elkins-lab.github.io/open-bcif/python.html) for the full API, or try it in
 your browser, from a PDB ID to a contact map: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/open-bcif/blob/main/notebooks/quickstart.ipynb)
 
+Still parsing `.pdb` files? Entries deposited after July 21, 2027 won't have them. See
+[Moving from PDB Files to BinaryCIF](https://elkins-lab.github.io/open-bcif/from-pdb.html).
+
 ---
 
 ### 🧪 For Structural Biologists
