@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.1] - 2026-12-29
+
+Documentation only; the code is the same as 0.6.0.
+
+### Changed
+
+- The READMEs on GitHub, crates.io, and PyPI open with moving off legacy PDB files, which entries deposited after July 21, 2027 won't have: before-and-after code, the new column names, and a link to the [migration guide](https://elkins-lab.github.io/open-bcif/from-pdb.html). The PyPI summary matches.
+
+### Fixed
+
+- The text mmCIF example in the Python README and guide overwrote `1crn.bcif` with only `atom_site`, which broke a later README example.
+
 ## [0.6.0] - 2026-12-28
 
 ### Added
