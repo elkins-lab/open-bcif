@@ -1,0 +1,48 @@
+name: Bug report
+description: Something fails, or gives the wrong result
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the full error message if there is one, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Code or command that shows it
+      placeholder: |
+        import open_bcif
+        f = open_bcif.fetch("4hhb")
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: Which file?
+      description: A PDB ID, a link, or an attached file (GitHub accepts .zip and .gz). Please don't attach unpublished data.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part of open-bcif?
+      options:
+        - Python package
+        - Command-line tool
+        - Rust library
+        - Documentation or notebook
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: open-bcif version
+      description: From `python -c "import open_bcif; print(open_bcif.__version__)"` or `open-bcif --version`.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system, and Python version if you use it
+      placeholder: macOS 15, Python 3.12
