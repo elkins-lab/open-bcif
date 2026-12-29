@@ -11,6 +11,7 @@ array([17.047, 16.967, 15.685])
 from __future__ import annotations
 
 import gzip
+import json
 import numbers
 import os
 import re
@@ -172,6 +173,15 @@ _FETCH_URL = "https://models.rcsb.org/{}.bcif.gz"
 #: ``4hhb`` or the extended form ``pdb_00004hhb``.
 _PDB_ID = re.compile(r"[0-9][a-z0-9]{3}|pdb_[a-z0-9]{8}")
 
+#: Where :func:`fetch` asks for the current version of an AlphaFold DB model.
+_ALPHAFOLD_URL = "https://alphafold.ebi.ac.uk/api/prediction/{}"
+
+#: A UniProt accession, with an isoform number or not (``P69905``, ``P04637-2``),
+#: or the AlphaFold DB ID made from it (``AF-P69905-F1``). Accessions start with a
+#: letter and PDB IDs with a digit or ``pdb_``, so an ID can't be both.
+_UNIPROT = r"(?:[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2})(?:-[0-9]+)?"
+_ALPHAFOLD_ID = re.compile(rf"({_UNIPROT})|AF-{_UNIPROT}-F[0-9]+")
+
 
 def fetch(
     pdb_id: str,
@@ -182,15 +192,23 @@ def fetch(
     max_bytes: int | None = None,
     timeout: float = 60,
 ) -> File:
-    """Download a PDB entry from RCSB PDB as BinaryCIF and read it.
+    """Download a PDB entry or an AlphaFold DB model by its ID, and read it.
 
     >>> atoms = open_bcif.fetch("4hhb").block["atom_site"]
+    >>> model = open_bcif.fetch("P69905").block["atom_site"]
+    >>> plddt = model["B_iso_or_equiv"]
+
+    PDB entries come from RCSB PDB as BinaryCIF. AlphaFold models come from
+    AlphaFold DB, in their latest version, as text mmCIF: its BinaryCIF files
+    store coordinates and pLDDT as text rather than numbers.
 
     Parameters
     ----------
     pdb_id
         A PDB ID such as ``"4hhb"``, or in the extended form ``"pdb_00004hhb"``.
-        Upper and lower case are the same.
+        Or, for an AlphaFold model, a UniProt accession such as ``"P69905"``
+        (``"P04637-2"`` for an isoform) or an AlphaFold DB ID such as
+        ``"AF-P69905-F1"``. Upper and lower case are the same.
     categories
         If given, keep only these categories, as in :func:`read`. The whole
         entry is still downloaded (and cached).
@@ -206,39 +224,74 @@ def fetch(
     Raises
     ------
     ValueError
-        If ``pdb_id`` is not a PDB ID, or the file is over a limit.
+        If ``pdb_id`` is not one of these IDs, or the file is over a limit.
     FileNotFoundError
-        If RCSB PDB has no such entry.
+        If RCSB PDB or AlphaFold DB has no such entry.
     OSError
         If the download fails.
     """
     entry = str(pdb_id).strip().lower()
-    if not _PDB_ID.fullmatch(entry):
-        raise ValueError(f"{pdb_id!r} is not a PDB ID such as '4hhb' or 'pdb_00004hhb'")
-    path = None if cache_dir is None else os.path.join(os.fspath(cache_dir), f"{entry}.bcif.gz")
+    alphafold = _ALPHAFOLD_ID.fullmatch(entry.upper())
+    if alphafold:
+        entry = f"AF-{alphafold[1]}-F1" if alphafold[1] else alphafold[0]
+        reader, name = read_cif, f"{entry}.cif.gz"
+    elif _PDB_ID.fullmatch(entry):
+        reader, name = read, f"{entry}.bcif.gz"
+    else:
+        raise ValueError(
+            f"{pdb_id!r} is not a PDB ID such as '4hhb' or 'pdb_00004hhb', "
+            "or a UniProt accession such as 'P69905'"
+        )
+    path = None if cache_dir is None else os.path.join(os.fspath(cache_dir), name)
     if path is not None and os.path.exists(path):
-        return read(path, categories, max_rows=max_rows, max_bytes=max_bytes)
-    data = _download(_FETCH_URL.format(entry), entry, max_bytes, timeout)
-    file = read(data, categories, max_rows=max_rows, max_bytes=max_bytes)
+        return reader(path, categories, max_rows=max_rows, max_bytes=max_bytes)
+    if alphafold:
+        url, source = _alphafold_file(entry, timeout), "AlphaFold DB"
+    else:
+        url, source = _FETCH_URL.format(entry), "RCSB PDB"
+    data = _download(url, entry, source, max_bytes, timeout)
+    file = reader(data, categories, max_rows=max_rows, max_bytes=max_bytes)
     # Only save what could be read, so a broken download is not kept.
     if path is not None:
-        _save(path, data)
+        # AlphaFold DB, or a proxy on the way, may send the file uncompressed.
+        _save(path, data if data.startswith(b"\x1f\x8b") else gzip.compress(data))
     return file
 
 
-def _download(url: str, entry: str, max_bytes: int | None, timeout: float) -> bytes:
+def _alphafold_file(entry: str, timeout: float) -> str:
+    """The URL of a model's text mmCIF file, which has the version in its name."""
+    url = _ALPHAFOLD_URL.format(entry)
+    answer = _download(url, entry, "AlphaFold DB", None, timeout)
+    try:
+        if answer.startswith(b"\x1f\x8b"):
+            answer = gzip.decompress(answer)
+        found = next(model["cifUrl"] for model in json.loads(answer) if model["entryId"] == entry)
+        if not found.startswith(("https://", "http://")):
+            raise ValueError(f"not a web address: {found!r}")
+    except (ValueError, LookupError, TypeError, AttributeError, StopIteration, EOFError) as error:
+        raise OSError(f"Unexpected answer from AlphaFold DB ({url}): {error!r}") from error
+    return found
+
+
+def _download(url: str, entry: str, source: str, max_bytes: int | None, timeout: float) -> bytes:
     # Imported here because they are slow to import and only fetch() needs them.
     import http.client
     import urllib.error
     import urllib.request
 
-    request = urllib.request.Request(url, headers={"User-Agent": f"open-bcif/{__version__}"})
+    headers = {"User-Agent": f"open-bcif/{__version__}", "Accept-Encoding": "gzip"}
+    request = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(request, timeout=timeout) as response:
-            return _read_stream(response, max_bytes)
+            data = _read_stream(response, max_bytes)
+            # Reading in pieces doesn't report a dropped connection, and text cut
+            # short can still be valid mmCIF.
+            if response.length and (max_bytes is None or len(data) <= max_bytes):
+                raise OSError(f"Download of {url} failed: the connection was dropped")
+            return data
     except urllib.error.HTTPError as error:
         if error.code == 404:
-            raise FileNotFoundError(f"RCSB PDB has no entry {entry!r} ({url})") from None
+            raise FileNotFoundError(f"{source} has no entry {entry!r} ({url})") from None
         raise
     except http.client.HTTPException as error:
         raise OSError(f"Download of {url} failed: {error!r}") from error

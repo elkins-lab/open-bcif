@@ -62,6 +62,12 @@ Prefer a structure object to a table? Get a [biotite](https://www.biotite-python
 structure = open_bcif.fetch("4hhb").block.to_biotite(use_author_fields=True)
 ```
 
+AlphaFold models work the same way, by UniProt accession, with pLDDT in the B-factor column:
+
+```python
+model = open_bcif.fetch("P69905").block["atom_site"].to_pandas()
+```
+
 Read local files, and pass `categories` to skip everything you don't need:
 
 ```python
