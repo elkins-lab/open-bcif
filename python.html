@@ -216,7 +216,7 @@ read, and is checked before anything is decoded.</p>
 <pre><code class="language-python">f = open_bcif.read_cif(&quot;1crn.cif.gz&quot;, categories=[&quot;atom_site&quot;])
 atoms = f.block[&quot;atom_site&quot;]
 x = atoms[&quot;Cartn_x&quot;]                       # float64, as in the PDB's BinaryCIF files
-open_bcif.write(&quot;1crn.bcif&quot;, f)            # convert to BinaryCIF
+open_bcif.write(&quot;1crn_atoms.bcif&quot;, f)      # save as BinaryCIF
 </code></pre>
 <p>Text CIF doesn't say which values are numbers, so columns are typed by the
 PDBx/mmCIF dictionary, as in the PDB's own BinaryCIF files: <code>int</code> and <code>float</code>
