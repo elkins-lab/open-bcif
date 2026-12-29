@@ -62,7 +62,7 @@ read, and is checked before anything is decoded.
 f = open_bcif.read_cif("1crn.cif.gz", categories=["atom_site"])
 atoms = f.block["atom_site"]
 x = atoms["Cartn_x"]                       # float64, as in the PDB's BinaryCIF files
-open_bcif.write("1crn.bcif", f)            # convert to BinaryCIF
+open_bcif.write("1crn_atoms.bcif", f)      # save as BinaryCIF
 ```
 
 Text CIF doesn't say which values are numbers, so columns are typed by the
