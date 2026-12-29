@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- `open_bcif.fetch("P69905")` in Python: download the latest AlphaFold DB model of a protein by its UniProt accession, isoform (`P04637-2`), or AlphaFold DB ID (`AF-P69905-F1`). It reads the text mmCIF file, because AlphaFold DB's BinaryCIF files store coordinates and pLDDT as text rather than numbers.
+
 ## [0.6.1] - 2026-12-29
 
 Documentation only; the code is the same as 0.6.0.

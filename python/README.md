@@ -71,6 +71,16 @@ atoms = open_bcif.fetch("4hhb").block["atom_site"]
 f = open_bcif.fetch("4hhb", cache_dir="pdb_files")   # keeps the file for next time
 ```
 
+Or the latest [AlphaFold DB](https://alphafold.ebi.ac.uk/) model of a protein, by its
+UniProt accession. The B-factor column holds the confidence score, pLDDT:
+
+```python
+model = open_bcif.fetch("P69905").block["atom_site"].to_pandas()
+confident = model[model["B_iso_or_equiv"] > 70]
+```
+
+The model's `ma_` categories, which aren't in the PDB's dictionary, are read as text.
+
 When reading files you didn't make, such as uploads, set both limits. A small file
 can take far more memory than its size suggests, because gzip can expand a
 thousandfold and run-length encoding can describe billions of rows in a few bytes.
@@ -165,7 +175,7 @@ numpy float array is a value, not a missing one.
 |---|---|
 | `open_bcif.read(source, categories=None, *, max_rows=None, max_bytes=None)` | A `File`. Raises `OSError` if the file can't be opened, `ValueError` if it isn't valid BinaryCIF or is over `max_rows` or `max_bytes`. |
 | `open_bcif.read_cif(source, categories=None, *, max_rows=None, max_bytes=None)` | A `File` from text mmCIF (`.cif` or `.cif.gz`), typed by the PDBx/mmCIF dictionary. Raises `OSError` or `ValueError` like `read()`. |
-| `open_bcif.fetch(pdb_id, categories=None, *, cache_dir=None, max_rows=None, max_bytes=None, timeout=60)` | A `File` downloaded from RCSB PDB. Raises `ValueError` if the ID isn't valid, `FileNotFoundError` if there is no such entry, `OSError` if the download fails. |
+| `open_bcif.fetch(pdb_id, categories=None, *, cache_dir=None, max_rows=None, max_bytes=None, timeout=60)` | A `File` downloaded from RCSB PDB by PDB ID, or from AlphaFold DB by UniProt accession. Raises `ValueError` if the ID isn't valid, `FileNotFoundError` if there is no such entry, `OSError` if the download fails. |
 | `open_bcif.write(target, data, header=None)` | Writes to a path (gzip if it ends in `.gz`) or binary file object. Raises `TypeError` for unsupported data, `ValueError` for data BinaryCIF can't store. |
 | `open_bcif.encode(data, header=None)` | The same, as `bytes`. |
 | `File` | `.version`, `.encoder`, `.blocks`, `.block` (the first block), `file["HEADER"]` or `file[0]` |
