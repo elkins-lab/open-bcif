@@ -6,4 +6,4 @@ src = "src"
 title = "open-bcif Documentation"
 
 [output.html]
-git-repository-url = "https://github.com/your-repo/open-bcif"
+git-repository-url = "https://github.com/elkins-lab/open-bcif"

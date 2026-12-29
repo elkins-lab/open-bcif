@@ -12,6 +12,8 @@ pip install "open-bcif[biotite]" # adds Block.to_biotite()
 
 Try it in your browser: [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/elkins-lab/open-bcif/blob/main/notebooks/quickstart.ipynb)
 
+Used to parsing `.pdb` files? See [Moving from PDB Files to BinaryCIF](./from-pdb.md).
+
 ## Quick start
 
 ```python
