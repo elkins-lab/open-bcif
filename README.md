@@ -216,7 +216,7 @@ If you use `open-bcif` in your research, please cite it. GitHub's "Cite this rep
   year = {2026},
   url = {https://github.com/elkins-lab/open-bcif},
   doi = {10.5281/zenodo.21014222},
-  version = {0.6.0}
+  version = {0.6.1}
 }
 ```
 
