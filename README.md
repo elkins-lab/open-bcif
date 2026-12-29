@@ -178,6 +178,10 @@ entries, the output is about 30% smaller than the RCSB and PDBe originals.
 
 For more details, see the [Documentation](https://elkins-lab.github.io/open-bcif/).
 
+## Contributing
+
+Bug reports, questions and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
+
 ## Citation
 
 If you use `open-bcif` in your research, please cite it. GitHub's "Cite this repository" button (from [CITATION.cff](CITATION.cff)) gives APA and BibTeX, or use the BibTeX below. The DOI [10.5281/zenodo.21014222](https://doi.org/10.5281/zenodo.21014222) covers all versions; each release also has its own DOI on [Zenodo](https://doi.org/10.5281/zenodo.21014222).

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Question
+    url: https://github.com/elkins-lab/open-bcif/discussions
+    about: Ask how to do something with open-bcif.
+  - name: Security problem
+    url: https://github.com/elkins-lab/open-bcif/security/advisories/new
+    about: Report it privately, not in a public issue.
