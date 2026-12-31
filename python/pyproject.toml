@@ -9,7 +9,11 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.9"
 authors = [{ name = "George Elkins" }]
-dependencies = ["numpy>=1.21"]
+dependencies = [
+    "numpy>=1.21",
+    # Older versions can overwrite arrays still in use on Python 3.14 (numpy/numpy#28681)
+    "numpy>=2.3.2; python_version >= '3.14'",
+]
 keywords = ["binarycif", "bcif", "mmcif", "pdb", "structural-biology", "bioinformatics"]
 classifiers = [
     "Development Status :: 4 - Beta",
